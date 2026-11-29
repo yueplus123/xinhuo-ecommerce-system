@@ -131,6 +131,8 @@ urlpatterns = [
     path("card-manager/risk-handled/", card_manager_views.CardRiskHandledAPIView.as_view(), name="card-manager-risk-handled"),
     path("card-manager/otp-link/", card_manager_views.CardOtpLinkAPIView.as_view(), name="card-manager-otp-link"),
     path("card-manager/otp-codes/", card_manager_views.CardOtpCodesAPIView.as_view(), name="card-manager-otp-codes"),
+    path("card-manager/otp-push-key/", card_manager_views.CardOtpPushKeyAPIView.as_view(), name="card-manager-otp-push-key"),
+    path("otp-push/", card_manager_views.OtpPushAPIView.as_view(), name="otp-push"),
     path("otp/<str:token>/", card_manager_views.public_otp_page, name="public-otp-page"),
     path("otp/<str:token>/json/", card_manager_views.PublicOtpJsonAPIView.as_view(), name="public-otp-json"),
     path(
