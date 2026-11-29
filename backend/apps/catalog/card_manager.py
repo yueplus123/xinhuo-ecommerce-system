@@ -12,7 +12,7 @@ import re
 
 from django.contrib.auth import get_user_model
 
-from .models import CardManagerScope, CardOtpCode, CardOtpLink, CardRiskHandled
+from .models import CardManagerScope, CardOtpCode, CardOtpLink, CardOtpPushKey, CardRiskHandled
 from .roles import is_boss, is_ceo, is_guest
 
 MAX_KEYWORDS = 50
@@ -274,12 +274,51 @@ def revoke_link(user, raw) -> bool:
 
 def upload_codes(user, items) -> int:
     """推送电脑上的插件把读到的验证码传上来（只有管理员账号能传）。"""
-    from datetime import timedelta
+    if not is_card_admin(user):
+        raise PermissionError("只有管理员账号能上传验证码")
+    return _save_codes(items)
+
+
+def _hash_key(key: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(str(key or "").encode("utf-8")).hexdigest()
+
+
+def new_push_key(user) -> str:
+    """生成新的验证码上传密钥（旧的全部作废），返回原文；原文只在这一次返回。"""
+    import secrets
 
     from django.utils import timezone
 
     if not is_card_admin(user):
-        raise PermissionError("只有管理员账号能上传验证码")
+        raise PermissionError("只有管理员账号能生成上传密钥")
+    CardOtpPushKey.objects.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())
+    key = "otpk_" + secrets.token_urlsafe(32)
+    CardOtpPushKey.objects.create(key_hash=_hash_key(key), created_by=user)
+    return key
+
+
+def upload_codes_with_key(key: str, items) -> int:
+    """推送电脑凭上传密钥传验证码（不需要薪火登录）。密钥不对或已作废抛 PermissionError。"""
+    from django.utils import timezone
+
+    key = str(key or "")
+    if not key.startswith("otpk_") or len(key) > 100:
+        raise PermissionError("上传密钥不对")
+    pk = CardOtpPushKey.objects.filter(key_hash=_hash_key(key), revoked_at__isnull=True).first()
+    if not pk:
+        raise PermissionError("上传密钥不对或已作废")
+    n = _save_codes(items)
+    CardOtpPushKey.objects.filter(pk=pk.pk).update(last_used_at=timezone.now())
+    return n
+
+
+def _save_codes(items) -> int:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
     if not isinstance(items, list):
         raise ValueError("数据格式不对")
     if len(items) > OTP_MAX_UPLOAD:

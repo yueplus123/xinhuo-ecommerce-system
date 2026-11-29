@@ -8,6 +8,8 @@ POST /api/card-manager/risk-handled/         插件：记成已处理 {"items": 
 POST /api/card-manager/risk-handled/undo/    插件：撤销已处理 {"card_id": "...", "risk": "cvv"}
 POST /api/card-manager/otp-link/             插件：读取 / 生成 / 重新生成接码链接 {"card_id", "card_bin", "card_suffix", "card_remark", "action": "get|create|renew|revoke"}
 POST /api/card-manager/otp-codes/            推送电脑上的插件上传验证码 {"items": [{"card_id", "payment_no", "code", "trans_time"}]}（仅管理员）
+POST /api/card-manager/otp-push-key/         管理员：生成推送电脑专用的验证码上传密钥（旧的作废），原文只返回这一次
+POST /api/otp-push/                          推送电脑凭上传密钥传验证码 {"key": "otpk_…", "items": [...]}（不需要登录，薪火登录过期也能传）
 GET  /api/otp/<token>/                       公开：客户接码页（网页）
 GET  /api/otp/<token>/json/                  公开：这张卡最近 15 分钟的验证码（按 IP 限流）
 
@@ -129,6 +131,38 @@ class CardOtpCodesAPIView(APIView):
     def post(self, request):
         try:
             n = card_manager.upload_codes(request.user, (request.data or {}).get("items"))
+        except PermissionError as e:
+            return Response({"detail": str(e)}, status=403)
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=400)
+        return Response({"created": n})
+
+
+class CardOtpPushKeyAPIView(APIView):
+    permission_classes = [StaffOnlyPermission]
+
+    def post(self, request):
+        try:
+            key = card_manager.new_push_key(request.user)
+        except PermissionError as e:
+            return Response({"detail": str(e)}, status=403)
+        resp = Response({"key": key})
+        resp["Cache-Control"] = "no-store"
+        return resp
+
+
+class OtpPushAPIView(APIView):
+    """推送电脑凭上传密钥传验证码：不走薪火登录（12 小时过期也不影响），密钥只能用来上传验证码。"""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp_push"
+
+    def post(self, request):
+        data = request.data or {}
+        try:
+            n = card_manager.upload_codes_with_key(data.get("key"), data.get("items"))
         except PermissionError as e:
             return Response({"detail": str(e)}, status=403)
         except ValueError as e:

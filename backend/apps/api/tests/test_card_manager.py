@@ -222,3 +222,26 @@ class OtpLinkTests(TestCase):
         page = APIClient().get(f"/api/otp/{token}/")
         self.assertEqual(page.status_code, 200)
         self.assertIn("卡片验证码", page.content.decode())
+
+    def test_push_key_upload_without_login(self):
+        token = self.as_(self.a).post("/api/card-manager/otp-link/", {**self.card, "action": "create"}, format="json").data["link"]["token"]
+        self.assertEqual(self.as_(self.a).post("/api/card-manager/otp-push-key/", {}, format="json").status_code, 403)  # 员工不能生成
+        k1 = self.as_(self.boss).post("/api/card-manager/otp-push-key/", {}, format="json").data["key"]
+        self.assertTrue(k1.startswith("otpk_"))
+        items = [{"card_id": "C9", "payment_no": "PK1", "code": "520520", "trans_time": self.now_cst(1)}]
+        anon = APIClient()  # 不登录
+        self.assertEqual(anon.post("/api/otp-push/", {"key": "otpk_wrong", "items": items}, format="json").status_code, 403)
+        self.assertEqual(anon.post("/api/otp-push/", {"items": items}, format="json").status_code, 403)
+        r = anon.post("/api/otp-push/", {"key": k1, "items": items}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data["created"], 1)
+        self.assertEqual([c["code"] for c in APIClient().get(f"/api/otp/{token}/json/").data["codes"]], ["520520"])
+        # 重新生成后旧密钥作废
+        k2 = self.as_(self.boss).post("/api/card-manager/otp-push-key/", {}, format="json").data["key"]
+        self.assertNotEqual(k1, k2)
+        self.assertEqual(anon.post("/api/otp-push/", {"key": k1, "items": items}, format="json").status_code, 403)
+        self.assertEqual(anon.post("/api/otp-push/", {"key": k2, "items": items}, format="json").status_code, 200)
+        # 数据库里不存原文
+        from backend.apps.catalog.models import CardOtpPushKey
+
+        self.assertFalse(CardOtpPushKey.objects.filter(key_hash=k2).exists())

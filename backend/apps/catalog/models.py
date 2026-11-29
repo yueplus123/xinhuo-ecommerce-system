@@ -1481,3 +1481,27 @@ class MonthlyGmvTarget(models.Model):
 
     def __str__(self) -> str:
         return f"{self.month:%Y-%m} {self.target}"
+
+
+class CardOtpPushKey(models.Model):
+    """薪火卡管家：推送电脑专用的「验证码上传密钥」。
+
+    只能用来上传验证码（不能看卡、不能看备注、不能登录），不跟薪火账号的 12 小时登录走，
+    所以薪火官网登录过期了，推送电脑也能继续把验证码传给客户的接码链接。
+    数据库里只存密钥的 SHA-256，原文只在生成时显示一次；重新生成后旧密钥立刻失效。
+    """
+
+    key_hash = models.CharField(max_length=64, unique=True, verbose_name="密钥哈希")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="生成人"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="生成时间")
+    revoked_at = models.DateTimeField(null=True, blank=True, verbose_name="作废时间")
+    last_used_at = models.DateTimeField(null=True, blank=True, verbose_name="最后使用时间")
+
+    class Meta:
+        verbose_name = "卡管家验证码上传密钥"
+        verbose_name_plural = "卡管家验证码上传密钥"
+
+    def __str__(self) -> str:
+        return f"上传密钥 #{self.pk}"
