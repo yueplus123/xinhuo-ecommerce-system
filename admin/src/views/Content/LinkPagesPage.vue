@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 链接页管理：共享苹果ID / pict加购物车 / fanbox统计 / 服务监控——都只是「名称 + 链接 + 启用」，合并在一页用标签切换
+// 链接页管理：共享苹果ID / pict加购物车 / fanbox统计——都只是「名称 + 链接 + 启用」，合并在一页用标签切换
 import { ref } from 'vue'
 import { ElTabPane, ElTabs } from 'element-plus'
 import ContentWrap from '@/components/ContentWrap.vue'
@@ -40,13 +40,6 @@ const tabs: Array<{ name: ContentKey; label: string; noun: string; link: string;
     noun: '页面',
     link: '页面链接',
     hint: '前端「fanbox投稿作品统计」页展示（游客可见）'
-  },
-  {
-    name: 'service-monitor-pages',
-    label: '服务监控',
-    noun: '页面',
-    link: '页面链接',
-    hint: '前端「服务监控」页嵌入的 Uptime Kuma / 状态页链接'
   }
 ]
 

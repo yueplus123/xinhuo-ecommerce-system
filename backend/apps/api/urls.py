@@ -124,7 +124,6 @@ urlpatterns = [
     path("shared-apple-id-pages/", views.SharedAppleIDPageListAPIView.as_view(), name="shared-apple-id-pages"),
     path("pict-cart-pages/", views.PictCartPageListAPIView.as_view(), name="pict-cart-pages"),
     path("fanbox-stats-pages/", views.FanboxStatsPageListAPIView.as_view(), name="fanbox-stats-pages"),
-    path("service-monitor-pages/", views.ServiceMonitorPageListAPIView.as_view(), name="service-monitor-pages"),
     path("card-fx/", card_fx_views.CardFxAPIView.as_view(), name="card-fx"),
     path("card-fx/settings/", card_fx_views.CardFxSettingsAPIView.as_view(), name="card-fx-settings"),
     path("card-manager/me/", card_manager_views.CardManagerMeAPIView.as_view(), name="card-manager-me"),

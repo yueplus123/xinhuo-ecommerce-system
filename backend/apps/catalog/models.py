@@ -464,27 +464,6 @@ class FanboxStatsPage(models.Model):
         return self.name
 
 
-class ServiceMonitorPage(models.Model):
-    """服务监控：嵌入 Uptime Kuma（或其它状态页），后台配置外链。"""
-
-    name = models.CharField(max_length=200, verbose_name="页面名称")
-    share_url = models.URLField(verbose_name="页面链接")
-    sort_order = models.PositiveIntegerField(
-        default=0,
-        help_text="数字越小越靠前；职员端「服务监控」按此顺序展示。",
-        verbose_name="排序",
-    )
-    is_active = models.BooleanField(default=True, verbose_name="启用")
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-        verbose_name = "服务监控页面"
-        verbose_name_plural = "服务监控页面"
-
-    def __str__(self) -> str:
-        return self.name
-
-
 class MaterialRenewal(models.Model):
     """公司物料续费台账（轻量，替代嵌入整站 Wallos）。"""
 

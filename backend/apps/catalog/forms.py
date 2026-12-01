@@ -26,7 +26,6 @@ from .models import (
     SharedAppleIDPage,
     PictCartPage,
     FanboxStatsPage,
-    ServiceMonitorPage,
     SKU,
     SKUPriceItem,
     SKUImage,
@@ -473,27 +472,6 @@ class FanboxStatsPageForm(forms.ModelForm):
 
     class Meta:
         model = FanboxStatsPage
-        fields = ("name", "share_url", "is_active")
-
-    def clean_share_url(self):
-        value = normalize_url_value(self.cleaned_data.get("share_url"))
-        if not value:
-            raise ValidationError("请输入页面链接。")
-        try:
-            URLValidator()(value)
-        except ValidationError as exc:
-            raise ValidationError("请输入有效的链接。") from exc
-        return value
-
-
-class ServiceMonitorPageForm(forms.ModelForm):
-    share_url = forms.CharField(
-        label="页面链接",
-        widget=forms.TextInput(attrs={"placeholder": "例如：http://127.0.0.1:3001/"}),
-    )
-
-    class Meta:
-        model = ServiceMonitorPage
         fields = ("name", "share_url", "is_active")
 
     def clean_share_url(self):
