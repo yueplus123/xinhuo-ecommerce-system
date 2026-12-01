@@ -21,7 +21,6 @@ from backend.apps.catalog.models import (
     PaymentTutorial,
     PictCartPage,
     PlatformAccount,
-    ServiceMonitorPage,
     SharedAppleIDPage,
 )
 
@@ -93,7 +92,6 @@ def _link_page_serializer(model, *, required_msg):
 SharedAppleIDPageManageSerializer = _link_page_serializer(SharedAppleIDPage, required_msg="请输入分享页链接。")
 PictCartPageManageSerializer = _link_page_serializer(PictCartPage, required_msg="请输入页面链接。")
 FanboxStatsPageManageSerializer = _link_page_serializer(FanboxStatsPage, required_msg="请输入页面链接。")
-ServiceMonitorPageManageSerializer = _link_page_serializer(ServiceMonitorPage, required_msg="请输入页面链接。")
 
 
 class PlatformAccountManageSerializer(_SortedSerializer):
@@ -169,7 +167,6 @@ PaymentTutorialManageViewSet = _sortable_viewset(PaymentTutorial, PaymentTutoria
 SharedAppleIDPageManageViewSet = _sortable_viewset(SharedAppleIDPage, SharedAppleIDPageManageSerializer)
 PictCartPageManageViewSet = _sortable_viewset(PictCartPage, PictCartPageManageSerializer)
 FanboxStatsPageManageViewSet = _sortable_viewset(FanboxStatsPage, FanboxStatsPageManageSerializer)
-ServiceMonitorPageManageViewSet = _sortable_viewset(ServiceMonitorPage, ServiceMonitorPageManageSerializer)
 PlatformAccountManageViewSet = _sortable_viewset(PlatformAccount, PlatformAccountManageSerializer)
 
 
@@ -292,11 +289,6 @@ router.register(
 router.register("manage/content/pict-cart-pages", PictCartPageManageViewSet, basename="manage-pict-cart-page")
 router.register(
     "manage/content/fanbox-stats-pages", FanboxStatsPageManageViewSet, basename="manage-fanbox-stats-page"
-)
-router.register(
-    "manage/content/service-monitor-pages",
-    ServiceMonitorPageManageViewSet,
-    basename="manage-service-monitor-page",
 )
 router.register("manage/content/platform-accounts", PlatformAccountManageViewSet, basename="manage-platform-account")
 router.register("manage/content/hall-blocks", HallBlockManageViewSet, basename="manage-hall-block")

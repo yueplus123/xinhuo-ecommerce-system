@@ -17,7 +17,6 @@ from backend.apps.catalog.models import (
     SharedAppleIDPage,
     PictCartPage,
     FanboxStatsPage,
-    ServiceMonitorPage,
     SubscriptionPlatformOption,
     SubscriptionReminder,
     MaterialRenewal,
@@ -330,12 +329,6 @@ class PictCartPageSerializer(serializers.ModelSerializer):
 class FanboxStatsPageSerializer(serializers.ModelSerializer):
     class Meta:
         model = FanboxStatsPage
-        fields = ("id", "name", "share_url", "sort_order", "is_active")
-
-
-class ServiceMonitorPageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ServiceMonitorPage
         fields = ("id", "name", "share_url", "sort_order", "is_active")
 
 

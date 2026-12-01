@@ -36,7 +36,6 @@ from backend.apps.catalog.models import (
     SharedAppleIDPage,
     PictCartPage,
     FanboxStatsPage,
-    ServiceMonitorPage,
     Business,
     SKU,
     SubscriptionPlatformOption,
@@ -61,7 +60,6 @@ from .serializers import (
     SharedAppleIDPageSerializer,
     PictCartPageSerializer,
     FanboxStatsPageSerializer,
-    ServiceMonitorPageSerializer,
     SubscriptionPlatformOptionSerializer,
     SubscriptionReminderSerializer,
     MaterialRenewalSerializer,
@@ -876,12 +874,6 @@ class FanboxStatsPageListAPIView(_NamedListAPIView):
     serializer_class = FanboxStatsPageSerializer
     guest_allowed = True
     model = FanboxStatsPage
-    only_active = True
-
-
-class ServiceMonitorPageListAPIView(_NamedListAPIView):
-    serializer_class = ServiceMonitorPageSerializer
-    model = ServiceMonitorPage
     only_active = True
 
 

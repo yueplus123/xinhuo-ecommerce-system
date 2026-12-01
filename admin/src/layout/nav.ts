@@ -23,7 +23,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     name: '页面链接与资料',
     items: [
-      { title: '链接页管理', desc: '共享苹果ID / pict / fanbox / 服务监控的链接', path: '/link-pages', icon: 'Link' },
+      { title: '链接页管理', desc: '共享苹果ID / pict / fanbox 的链接', path: '/link-pages', icon: 'Link' },
       { title: 'AAA图文远程', desc: '远程电脑图文教程链接', path: '/payment-tutorials', icon: 'Document' },
       { title: '平台账号管理', desc: '平台账号密码表', path: '/platform-accounts', icon: 'Key' }
     ]

@@ -6,7 +6,6 @@ export type ContentKey =
   | 'shared-apple-id-pages'
   | 'pict-cart-pages'
   | 'fanbox-stats-pages'
-  | 'service-monitor-pages'
   | 'platform-accounts'
 
 export interface ContentRow {
