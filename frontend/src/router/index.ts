@@ -152,12 +152,6 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         meta: { hidden: true }
       },
       {
-        path: 'duty-checkin',
-        component: () => import('@/views/Xinhuo/DutyCheckinPage.vue'),
-        name: 'DutyCheckin',
-        meta: { title: '备忘打卡', icon: 'Finished', navGroup: 2 }
-      },
-      {
         path: 'shared-apple-id',
         component: () => import('@/views/Xinhuo/SharedAppleIdPage.vue'),
         name: 'SharedAppleId',

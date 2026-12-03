@@ -39,3 +39,7 @@ def is_guest(user) -> bool:
         return False
     return user.groups.filter(name=GUEST_GROUP_NAME).exists()
 
+
+def is_manager(user) -> bool:
+    """超级管理员 / 老板 / CEO。"""
+    return bool(user and user.is_authenticated and (user.is_superuser or is_boss(user) or is_ceo(user)))
