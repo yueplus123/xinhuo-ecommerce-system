@@ -1,5 +1,5 @@
 <script setup lang="tsx">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ElAutocomplete,
   ElDatePicker,
@@ -36,6 +36,32 @@ const searchParams = reactive({ q: '' })
 const page = ref(1)
 const totalCount = ref(0)
 const pageSize = ref(30)
+
+/** 分组：今日待跟进 / 已逾期（3 个月内）/ 待提醒 / 逾期 3 个月以上（按日历月） */
+type GroupKey = 'today' | 'overdue' | 'upcoming' | 'long'
+const GROUPS: { key: GroupKey; name: string; hint: string }[] = [
+  { key: 'today', name: '今日待跟进', hint: '今天到期的，今天要联系客户。' },
+  { key: 'overdue', name: '已逾期', hint: '到期 3 个月以内还没续费，最近过期的排在前面（最容易挽回）。' },
+  { key: 'upcoming', name: '待提醒', hint: '还没到期，快到期的排在前面。' },
+  { key: 'long', name: '逾期 3 个月以上', hint: '超过 3 个月没续费，单独放，不和日常跟进混在一起。' }
+]
+const activeGroup = ref<GroupKey>('today')
+const groupCounts = ref<Record<string, number>>({})
+const activeHint = computed(() => GROUPS.find((g) => g.key === activeGroup.value)?.hint || '')
+
+function switchGroup(k: GroupKey) {
+  if (activeGroup.value === k) return
+  activeGroup.value = k
+  if (page.value === 1) loadRows()
+  else page.value = 1
+}
+
+function lateText(ymdOrIso: string) {
+  const d = daysFromToday(ymdOrIso)
+  if (d === null || d >= 0) return '—'
+  const n = -d
+  return n >= 60 ? `${Math.floor(n / 30)} 个月` : `${n} 天`
+}
 
 const form = ref({
   wechat_label: '',
@@ -74,7 +100,10 @@ function formatReminderDate(ymdOrIso: string) {
 function statusLabel(ymdOrIso: string) {
   const diff = daysFromToday(ymdOrIso)
   if (diff === null) return '—'
-  if (diff < 0) return '已逾期'
+  if (diff < 0) {
+    const d = isoToDateOnly(ymdOrIso)
+    return d && d < addMonthsYmd(todayYmd(), -3) ? '逾期 3 个月以上' : '已逾期'
+  }
   if (diff === 0) return '今日待跟进'
   return '待提醒'
 }
@@ -82,6 +111,7 @@ function statusLabel(ymdOrIso: string) {
 function statusTagType(ymdOrIso: string): 'danger' | 'warning' | 'success' | 'info' {
   const lab = statusLabel(ymdOrIso)
   if (lab === '已逾期') return 'danger'
+  if (lab === '逾期 3 个月以上') return 'info'
   if (lab === '今日待跟进') return 'warning'
   return 'success'
 }
@@ -113,7 +143,7 @@ async function loadPlatformOptions() {
 async function loadRows() {
   loading.value = true
   try {
-    const params: Recordable = { page: page.value }
+    const params: Recordable = { page: page.value, group: activeGroup.value }
     const q = searchParams.q.trim()
     if (q) params.q = q
     const { data } = await listSubscriptionReminders(params)
@@ -124,6 +154,7 @@ async function loadRows() {
     }
     rows.value = data.results || []
     totalCount.value = data.count ?? rows.value.length
+    groupCounts.value = data.group_counts || {}
   } catch (e: any) {
     ElMessage.error(formatRequestError(e, '加载失败'))
     rows.value = []
@@ -244,7 +275,7 @@ async function onDelete(r: any) {
   }
 }
 
-const columns: TableColumn[] = [
+const baseColumns: TableColumn[] = [
   { field: 'wechat_label', label: '微信名或微信号', minWidth: 140 },
   { field: 'platform_name', label: '订阅平台', minWidth: 120 },
   {
@@ -259,6 +290,18 @@ const columns: TableColumn[] = [
     label: '下次提醒',
     minWidth: 110,
     formatter: (_r, _c, v) => formatReminderDate(v)
+  },
+  {
+    field: 'late',
+    label: '逾期多久',
+    minWidth: 100,
+    slots: {
+      default: (data) => (
+        <span style={{ fontWeight: 700, color: activeGroup.value === 'long' ? 'var(--el-color-info)' : 'var(--el-color-danger)' }}>
+          {lateText(data.row.next_reminder_at)}
+        </span>
+      )
+    }
   },
   {
     field: 'last_renewed_at',
@@ -300,6 +343,12 @@ const columns: TableColumn[] = [
     }
   }
 ]
+
+const columns = computed(() =>
+  activeGroup.value === 'overdue' || activeGroup.value === 'long'
+    ? baseColumns
+    : baseColumns.filter((c) => c.field !== 'late')
+)
 
 onMounted(async () => {
   await loadPlatformOptions()
@@ -357,6 +406,19 @@ onMounted(async () => {
     </div>
 
     <Search :schema="searchSchema" @search="onSearch" @reset="onSearch" />
+    <div class="sub-groups">
+      <button
+        v-for="g in GROUPS"
+        :key="g.key"
+        type="button"
+        class="sub-group"
+        :class="[`g-${g.key}`, { on: activeGroup === g.key }]"
+        @click="switchGroup(g.key)"
+      >
+        {{ g.name }}<b>{{ groupCounts[g.key] ?? 0 }}</b>
+      </button>
+    </div>
+    <div class="sub-group-hint">{{ activeHint }}</div>
     <Table
       v-model:current-page="page"
       v-model:page-size="pageSize"
@@ -436,6 +498,59 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.sub-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.sub-group {
+  --c: var(--el-color-success);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+}
+.sub-group b {
+  min-width: 24px;
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 20px;
+  color: #fff;
+  text-align: center;
+  background: var(--c);
+  border-radius: 999px;
+}
+.sub-group.on {
+  color: var(--c);
+  border-color: var(--c);
+  box-shadow: 0 0 0 1px var(--c) inset;
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+}
+.g-today {
+  --c: var(--el-color-warning);
+}
+.g-overdue {
+  --c: var(--el-color-danger);
+}
+.g-upcoming {
+  --c: var(--el-color-success);
+}
+.g-long {
+  --c: var(--el-color-info);
+}
+.sub-group-hint {
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
 .sub-create-form {
   display: flex;
   flex-wrap: nowrap;
