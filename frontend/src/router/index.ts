@@ -223,11 +223,23 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         meta: { title: '远程电脑图文', icon: 'Document', navGroup: 4 }
       },
       {
+        path: 'server-monitor',
+        component: () => import('@/views/Xinhuo/ServerMonitorPage.vue'),
+        name: 'ServerMonitor',
+        meta: {
+          title: '服务器server监控',
+          icon: 'Monitor',
+          guestAllowed: true,
+          navGroup: 5,
+          navGroupStart: true
+        }
+      },
+      {
         path: 'wechat-bot-data',
         component: () => import('@/views/Xinhuo/WechatBotDataShell.vue'),
         name: 'WechatBotData',
         redirect: '/wechat-bot-data/pixivcoban',
-        meta: { title: '微信BOT数据', icon: 'ChatDotRound', navGroup: 5, navGroupStart: true },
+        meta: { title: '微信BOT数据', icon: 'ChatDotRound', navGroup: 5 },
         children: [
           {
             path: ':tableKey',
