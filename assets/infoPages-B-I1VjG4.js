@@ -1,0 +1,1 @@
+import{j as t}from"./index-zlePm0jO.js";const s=()=>t.get("/fanbox-stats-pages/"),e=()=>t.get("/pict-cart-pages/"),o=()=>t.get("/shared-apple-id-pages/"),c=()=>t.get("/platform-accounts/");export{s as a,e as b,c,o as l};
