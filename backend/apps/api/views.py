@@ -144,7 +144,10 @@ class SubscriptionReminderViewSet(viewsets.ModelViewSet):
     pagination_class = SubscriptionReminderPagination
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
 
-    def get_queryset(self):
+    # 分组：今日待跟进 / 已逾期（3 个月内）/ 待提醒 / 逾期 3 个月以上（按日历月）
+    GROUPS = ("today", "overdue", "upcoming", "long")
+
+    def _base_queryset(self):
         qs = SubscriptionReminder.objects.select_related("user", "platform_option").all()
         if not self.request.user.is_superuser:
             qs = qs.filter(user=self.request.user)
@@ -155,7 +158,32 @@ class SubscriptionReminderViewSet(viewsets.ModelViewSet):
                 | Q(platform_option__name__icontains=q)
                 | Q(remark__icontains=q)
             )
+        return qs
+
+    @staticmethod
+    def _group(qs, group: str):
+        today = timezone.localdate()
+        cut = _add_months(today, -3)
+        if group == "today":
+            return qs.filter(next_reminder_at=today).order_by("id")
+        if group == "overdue":  # 最近过期的排前面（最容易挽回）
+            return qs.filter(next_reminder_at__lt=today, next_reminder_at__gte=cut).order_by("-next_reminder_at", "id")
+        if group == "upcoming":
+            return qs.filter(next_reminder_at__gt=today).order_by("next_reminder_at", "id")
+        if group == "long":
+            return qs.filter(next_reminder_at__lt=cut).order_by("-next_reminder_at", "id")
         return qs.order_by("next_reminder_at", "id")
+
+    def get_queryset(self):
+        group = (self.request.GET.get("group") or "").strip()
+        return self._group(self._base_queryset(), group if group in self.GROUPS else "")
+
+    def list(self, request, *args, **kwargs):
+        resp = super().list(request, *args, **kwargs)
+        if isinstance(resp.data, dict):
+            base = self._base_queryset()
+            resp.data["group_counts"] = {g: self._group(base, g).count() for g in self.GROUPS}
+        return resp
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
