@@ -17,9 +17,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from backend.apps.catalog.models import KnowledgeEntry, Platform
-from backend.apps.catalog.roles import is_guest
+from backend.apps.catalog.roles import is_guest, is_manager
 
-from .duty_views import is_manager
 from .views import StaffOnlyPermission
 
 KINDS = {k for k, _ in KnowledgeEntry.KIND_CHOICES}
