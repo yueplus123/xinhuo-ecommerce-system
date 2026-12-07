@@ -69,10 +69,41 @@ def build_markdown(user, records) -> str | None:
         tail += f"，退款 ¥{_money(refund)}，净额 **¥{_money(income - refund)}**"
     lines.append(tail)
     lines.append(f'<font color="comment">截图 {shots} 张</font>' if shots else '<font color="warning">没有上传截图</font>')
+    try:
+        month = month_summary_lines(now.date())
+    except Exception:  # noqa: BLE001  汇总算不出来不影响录入消息
+        logger.exception("收款录入推送：本月 GMV 汇总失败")
+        month = []
+    if month:
+        lines.append("")
+        lines.extend(month)
     url = _page_url()
     if url:
         lines.append(f"[打开收款统计]({url})")
     return "\n".join(lines)
+
+
+def month_summary_lines(today) -> list[str]:
+    """本月 GMV 小结（和数据大屏同一口径：收款 - 退款，不算老板 / CEO / 游客的录入）。"""
+    from backend.apps.api import data_screen as ds
+
+    start = today.replace(day=1)
+    cur = ds._range_summary(start, today)
+    p0, p1 = ds.same_period_prev("month", start, today)
+    prev = ds._range_summary(p0, p1)
+    gmv, prev_gmv = float(cur.get("total_gmv") or 0), float(prev.get("total_gmv") or 0)
+    orders = int(cur.get("order_count") or 0)
+    out = [f"📊 **本月 GMV ¥{gmv:,.2f}**（{today.month}月1日–{today.day}日，{orders:,} 单）"]
+    if prev_gmv > 0:
+        pct = (gmv - prev_gmv) / prev_gmv * 100
+        arrow = "↑" if pct > 0 else ("↓" if pct < 0 else "→")
+        out.append(f"> 比上月同期 {arrow} {pct:+.1f}%（上月同期 ¥{prev_gmv:,.2f}）")
+    goal = ds.month_goal(today)
+    if goal.get("target"):
+        out.append(f"> 本月目标 ¥{goal['target']:,.0f} · 已完成 **{goal['done_pct']}%** · 每天还需 ¥{goal['per_day_needed']:,.2f}")
+    if goal.get("forecast"):
+        out.append(f'> <font color="comment">按目前速度，月底预计 ¥{goal["forecast"]:,.2f}</font>')
+    return out
 
 
 def push_async(user, records) -> None:

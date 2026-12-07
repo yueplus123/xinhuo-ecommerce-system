@@ -40,6 +40,7 @@ class PaymentNotifyTests(TestCase):
         self.assertIn("退款 1 单 · -¥50.00", md)
         self.assertIn("合计 **15 单 · ¥1,640.00**，退款 ¥50.00，净额 **¥1,590.00**", md)
         self.assertIn("没有上传截图", md)
+        self.assertIn("📊 **本月 GMV ¥1,590.00**", md)
 
     def test_no_webhook_no_push(self):
         with mock.patch.dict(os.environ, {"PAYMENT_WECOM_WEBHOOK_URL": ""}), \
