@@ -529,6 +529,7 @@ class PaymentBatchSubmitAPIView(APIView):
                 )
 
         created = 0
+        new_records = []
         channels = request.POST.getlist("channels")
         for idx, channel in enumerate(channels):
             try:
@@ -563,7 +564,14 @@ class PaymentBatchSubmitAPIView(APIView):
                 rec.save(update_fields=["screenshot"])
                 for i, f in enumerate(files[1:], start=1):
                     PaymentRecordImage.objects.create(payment_record=rec, image=f, sort_order=i)
+            rec._shots = len(files)
+            new_records.append(rec)
             created += 1
+        if new_records:
+            # 推送企业微信（后台线程，失败不影响录入）
+            from backend.apps.catalog import payment_notify
+
+            payment_notify.push_async(request.user, new_records)
         return Response({"created": created, "duplicate": False})
 
 
