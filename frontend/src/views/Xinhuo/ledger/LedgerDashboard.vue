@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElAlert, ElCard, ElCol, ElEmpty, ElRow, ElSkeleton, ElStatistic } from 'element-plus'
-import { api, type LedgerRow, type WalletRow } from '@/api/xinhuo/ledger'
+import { api, type LedgerRow, type SettlementRow, type WalletRow } from '@/api/xinhuo/ledger'
 import LedgerChart from './LedgerChart.vue'
 import {
   LEDGER_UPDATED_EVENT,
@@ -29,6 +29,14 @@ async function loadLedger() {
     loaded.value = true
   }
 }
+const settlements = ref<SettlementRow[]>([])
+async function loadSettlements() {
+  try {
+    settlements.value = await api.settlements(20)
+  } catch {
+    settlements.value = []
+  }
+}
 async function loadWallet() {
   try {
     wallet.value = await api.walletList()
@@ -42,6 +50,38 @@ async function loadWallet() {
 const axisBase = { axisLabel: { fontSize: 12 }, splitLine: { lineStyle: { color: '#ebeef5' } } }
 const grid = { top: 36, right: 16, bottom: 28, left: 56 }
 const tip = { trigger: 'axis' as const }
+const money = (v: number) => `¥${Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const settleOpt = computed(() => {
+  const rows = settlements.value
+  return {
+    tooltip: {
+      trigger: 'axis' as const,
+      formatter: (ps: { dataIndex: number }[]) => {
+        const r = rows[ps[0]?.dataIndex ?? 0]
+        if (!r) return ''
+        return [
+          `<b>${r.settledAt}</b>`,
+          `范围：${r.scope}`,
+          `GMV：${money(r.amount)}`,
+          `利润：${money(r.profit)}`,
+          `单数：${r.count} 单`
+        ].join('<br/>')
+      }
+    },
+    legend: { top: 0, data: ['GMV', '利润', '单数'] },
+    grid: { top: 40, right: 48, bottom: 28, left: 64 },
+    xAxis: { type: 'category' as const, data: rows.map((r) => r.settledAt.slice(5, 16)) },
+    yAxis: [
+      { type: 'value' as const, ...axisBase },
+      { type: 'value' as const, minInterval: 1, axisLabel: { fontSize: 12 }, splitLine: { show: false } }
+    ],
+    series: [
+      { name: '单数', type: 'bar' as const, yAxisIndex: 1, data: rows.map((r) => r.count), itemStyle: { color: '#dcdfe6', borderRadius: [3, 3, 0, 0] }, barMaxWidth: 22 },
+      { name: 'GMV', type: 'line' as const, data: rows.map((r) => r.amount), smooth: true, symbolSize: 7, itemStyle: { color: '#409eff' } },
+      { name: '利润', type: 'line' as const, data: rows.map((r) => r.profit), smooth: true, symbolSize: 7, itemStyle: { color: '#67c23a' } }
+    ]
+  }
+})
 const months = computed(() => stats.value.byMonth.map((r) => r.month))
 
 const barOpt = (name: string, key: 'amount' | 'count', color: string) =>
@@ -110,11 +150,14 @@ const walletOpt = computed(() => ({
   }))
 }))
 
-const refreshLedger = () => void loadLedger()
+const refreshLedger = () => {
+  void loadLedger()
+  void loadSettlements()
+}
 const refreshWallet = () => void loadWallet()
 let timer = 0
 onMounted(() => {
-  void loadLedger()
+  refreshLedger()
   void loadWallet()
   window.addEventListener(LEDGER_UPDATED_EVENT, refreshLedger)
   window.addEventListener(WALLET_UPDATED_EVENT, refreshWallet)
@@ -159,6 +202,11 @@ onBeforeUnmount(() => {
         </ElCard>
       </ElCol>
     </ElRow>
+
+    <ElCard shadow="never" header="每次清账走势 · 最近 20 次" class="mb-16px">
+      <LedgerChart v-if="settlements.length" :option="settleOpt" :height="300" />
+      <ElEmpty v-else description="还没有清账记录（从本次更新后开始统计，之后每次清账都会出现在这里）" />
+    </ElCard>
 
     <ElRow :gutter="16" class="mb-16px">
       <ElCol :xs="24" :md="12">

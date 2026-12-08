@@ -43,11 +43,13 @@ def ingest_ledger_settlement(raw: dict) -> dict:
         status=LedgerRecord.Status.ACTIVE,
     )
     updated = 0
+    batch = new_uuid()
     with transaction.atomic():
         for row in qs.iterator():
             sync_ledger_status_fields(row, LedgerRecord.Status.PROCESSED)
             row.settled_at = settled_at
-            row.save(update_fields=["status", "settled_at"])
+            row.settle_batch, row.settle_source = batch, "chat"
+            row.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
             updated += 1
 
     return {
@@ -75,7 +77,7 @@ def ingest_ledger_status_update(raw: dict) -> dict:
         return {"status": "not_found", "event_id": event_id}
 
     sync_ledger_status_fields(row, status_raw)
-    row.save(update_fields=["status", "settled_at"])
+    row.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
     return {
         "status": "updated",
         "event_id": event_id,
@@ -99,7 +101,7 @@ def ingest_ledger_push_item(raw: dict) -> dict:
         status_raw = str(raw.get("status") or "").strip().upper()
         if status_raw and status_raw != existing.status:
             sync_ledger_status_fields(existing, status_raw)
-            existing.save(update_fields=["status", "settled_at"])
+            existing.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
             return {
                 "status": "updated",
                 "id": existing.id,
@@ -219,7 +221,7 @@ def ingest_ledger_delete(raw: dict) -> dict:
     if not row:
         return {"status": "not_found", "event_id": event_id}
     sync_ledger_status_fields(row, LedgerRecord.Status.REVERSED)
-    row.save(update_fields=["status", "settled_at"])
+    row.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
     return {
         "status": "deleted",
         "event_id": event_id,

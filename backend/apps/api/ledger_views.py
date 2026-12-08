@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 import re
 
 from rest_framework import permissions, status
@@ -257,7 +258,7 @@ class LedgerDetailAPIView(APIView):
             return _err("未找到记录", status.HTTP_404_NOT_FOUND)
         # 软删除：保留 external_id，机器人查询前 pull 可同步为 REVERSED
         sync_ledger_status_fields(row, LedgerRecord.Status.REVERSED)
-        row.save(update_fields=["status", "settled_at"])
+        row.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
         return Response({"ok": True, "status": LedgerRecord.Status.REVERSED, "externalId": row.external_id})
 
 
@@ -269,9 +270,12 @@ class LedgerSettleAPIView(APIView):
         if not row:
             return _err("未找到记录", status.HTTP_404_NOT_FOUND)
         t = request.data.get("settledAt")
+        was_active = row.status == LedgerRecord.Status.ACTIVE
         row.settled_at = str(t) if t is not None else format_beijing_datetime()
         sync_ledger_status_fields(row, LedgerRecord.Status.PROCESSED)
-        row.save(update_fields=["settled_at", "status"])
+        if was_active:
+            row.settle_batch, row.settle_source = new_uuid(), "admin"
+        row.save(update_fields=["settled_at", "status", "settle_batch", "settle_source"])
         return Response(ledger_record_to_json(row))
 
 
@@ -287,7 +291,7 @@ class LedgerStatusAPIView(APIView):
         if status_raw not in allowed:
             return _err(f"status 无效，允许：{', '.join(sorted(allowed))}")
         sync_ledger_status_fields(row, status_raw)
-        row.save(update_fields=["status", "settled_at"])
+        row.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
         return Response(ledger_record_to_json(row))
 
 
@@ -304,12 +308,19 @@ class LedgerBulkStatusAPIView(APIView):
         if not isinstance(ids, list) or not ids:
             return _err("ids 须为非空数组")
         updated = 0
+        # 一次「标记已处理」= 一次清账：同一个批次号、同一个清账时间（以前用的是每条记录自己的时间）
+        batch, now = new_uuid(), format_beijing_datetime()
         for pk in ids[:500]:
             row = LedgerRecord.objects.filter(pk=str(pk)).first()
             if not row:
                 continue
+            was_active = row.status == LedgerRecord.Status.ACTIVE
+            if status_raw == LedgerRecord.Status.PROCESSED and was_active:
+                row.settled_at = now
             sync_ledger_status_fields(row, status_raw)
-            row.save(update_fields=["status", "settled_at"])
+            if status_raw == LedgerRecord.Status.PROCESSED and was_active:
+                row.settle_batch, row.settle_source = batch, "admin"
+            row.save(update_fields=["status", "settled_at", "settle_batch", "settle_source"])
             updated += 1
         return Response({"ok": True, "updated": updated})
 
@@ -443,6 +454,48 @@ class WalletDetailAPIView(APIView):
             return _err("未找到记录", status.HTTP_404_NOT_FOUND)
         row.delete()
         return Response({"ok": True})
+
+
+class LedgerSettlementsAPIView(APIView):
+    """每一次清账的汇总（数据大屏「每次清账走势」）：最近 N 次，按时间从早到晚。"""
+
+    permission_classes = [CeoOnlyPermission]
+
+    def get(self, request):
+        try:
+            limit = max(1, min(int(request.GET.get("limit") or 20), 100))
+        except ValueError:
+            limit = 20
+        groups: dict[str, dict] = {}
+        rows = (
+            LedgerRecord.objects.filter(status=LedgerRecord.Status.PROCESSED)
+            .exclude(settle_batch="")
+            .values("settle_batch", "settle_source", "settled_at", "chat_name", "amount", "profit")
+        )
+        for r in rows:
+            g = groups.setdefault(r["settle_batch"], {
+                "batch": r["settle_batch"], "source": r["settle_source"], "settledAt": r["settled_at"] or "",
+                "chats": set(), "count": 0, "amount": Decimal("0"), "profit": Decimal("0"),
+            })
+            g["count"] += 1
+            g["amount"] += r["amount"] or 0
+            g["profit"] += r["profit"] or 0
+            if r["chat_name"]:
+                g["chats"].add(r["chat_name"])
+            if (r["settled_at"] or "") < g["settledAt"]:
+                g["settledAt"] = r["settled_at"]
+        out = sorted(groups.values(), key=lambda g: g["settledAt"])[-limit:]
+        for g in out:
+            chats = sorted(g.pop("chats"))
+            if g["source"] == "chat" and chats:
+                g["scope"] = chats[0]
+            elif len(chats) == 1:
+                g["scope"] = f"{chats[0]}（后台勾选 {g['count']} 笔）"
+            else:
+                g["scope"] = f"后台勾选 {g['count']} 笔"
+            g["amount"] = float(g["amount"])
+            g["profit"] = float(g["profit"])
+        return Response(out)
 
 
 class LedgerStatsAPIView(APIView):
