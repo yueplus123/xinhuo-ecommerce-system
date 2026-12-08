@@ -22,6 +22,9 @@ from backend.apps.catalog.models import (
     PictCartPage,
     PlatformAccount,
     SharedAppleIDPage,
+    ToolboxChannel,
+    ToolboxFormat,
+    ToolboxSite,
 )
 
 
@@ -105,6 +108,34 @@ class PlatformAccountManageSerializer(_SortedSerializer):
         return _clean_url(value, required=False, required_msg="", invalid_msg="请输入网址。")
 
 
+class ToolboxSiteManageSerializer(_SortedSerializer):
+    url = serializers.CharField(max_length=500)
+
+    class Meta:
+        model = ToolboxSite
+        fields = ("id", "category", "name", "url", "note", "sort_order")
+
+    def validate_url(self, value):
+        return _clean_url(value, required=True, required_msg="请输入网址。", invalid_msg="请输入有效的网址。")
+
+
+class ToolboxFormatManageSerializer(_SortedSerializer):
+    class Meta:
+        model = ToolboxFormat
+        fields = ("id", "category", "name", "format", "example", "note", "sort_order")
+
+
+class ToolboxChannelManageSerializer(_SortedSerializer):
+    url = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+    class Meta:
+        model = ToolboxChannel
+        fields = ("id", "name", "url", "account", "password", "note", "sort_order")
+
+    def validate_url(self, value):
+        return _clean_url(value, required=False, required_msg="", invalid_msg="请输入有效的网址。")
+
+
 # --------------------------------------------------------------------------- #
 # 可排序资源的通用 ViewSet（列表 / 新增 / 编辑 / 删除 / 拖动排序）
 # --------------------------------------------------------------------------- #
@@ -168,6 +199,9 @@ SharedAppleIDPageManageViewSet = _sortable_viewset(SharedAppleIDPage, SharedAppl
 PictCartPageManageViewSet = _sortable_viewset(PictCartPage, PictCartPageManageSerializer)
 FanboxStatsPageManageViewSet = _sortable_viewset(FanboxStatsPage, FanboxStatsPageManageSerializer)
 PlatformAccountManageViewSet = _sortable_viewset(PlatformAccount, PlatformAccountManageSerializer)
+ToolboxSiteManageViewSet = _sortable_viewset(ToolboxSite, ToolboxSiteManageSerializer)
+ToolboxFormatManageViewSet = _sortable_viewset(ToolboxFormat, ToolboxFormatManageSerializer)
+ToolboxChannelManageViewSet = _sortable_viewset(ToolboxChannel, ToolboxChannelManageSerializer)
 
 
 # --------------------------------------------------------------------------- #
@@ -291,6 +325,9 @@ router.register(
     "manage/content/fanbox-stats-pages", FanboxStatsPageManageViewSet, basename="manage-fanbox-stats-page"
 )
 router.register("manage/content/platform-accounts", PlatformAccountManageViewSet, basename="manage-platform-account")
+router.register("manage/content/toolbox-sites", ToolboxSiteManageViewSet, basename="manage-toolbox-site")
+router.register("manage/content/toolbox-formats", ToolboxFormatManageViewSet, basename="manage-toolbox-format")
+router.register("manage/content/toolbox-channels", ToolboxChannelManageViewSet, basename="manage-toolbox-channel")
 router.register("manage/content/hall-blocks", HallBlockManageViewSet, basename="manage-hall-block")
 
 urlpatterns = router.urls
