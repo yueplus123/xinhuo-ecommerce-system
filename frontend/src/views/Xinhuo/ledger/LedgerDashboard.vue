@@ -80,13 +80,8 @@ const profitOpt = computed(() => ({
   ]
 }))
 
-const WALLET_SERIES = [
-  { key: 'wechat', name: '微信', color: '#67c23a' },
-  { key: 'alipay', name: '支付宝', color: '#409eff' },
-  { key: 'card', name: '卡片', color: '#e6a23c' },
-  { key: 'pocket', name: '小荷包', color: '#f56c6c' },
-  { key: 'total', name: '总计', color: '#606266' }
-] as const
+// 钱包余额只记总金额（2026-12 起不再分微信/支付宝/卡片/小荷包）
+const WALLET_SERIES = [{ key: 'total', name: '钱包总余额', color: '#409eff' }] as const
 const walletSorted = computed(() =>
   [...wallet.value].sort((a, b) => {
     const ta = Date.parse(String(a.recordAt).replace(' ', 'T')) || 0
@@ -110,7 +105,8 @@ const walletOpt = computed(() => ({
     smooth: true,
     data: walletSorted.value.map((r) => Number(r[s.key]) || 0),
     itemStyle: { color: s.color },
-    lineStyle: { width: s.key === 'total' ? 3 : 2 }
+    lineStyle: { width: 3 },
+    areaStyle: { color: 'rgba(64,158,255,.10)' }
   }))
 }))
 
