@@ -13,7 +13,6 @@ from backend.apps.catalog.models import (
     SKUPriceItem,
     Tag,
     PaymentTutorial,
-    PlatformAccount,
     SharedAppleIDPage,
     PictCartPage,
     FanboxStatsPage,
@@ -307,12 +306,6 @@ class UsdProxyPriceTierSerializer(serializers.ModelSerializer):
     class Meta:
         model = UsdProxyPriceTier
         fields = ("id", "usd_range", "rate_percent", "sort_order")
-
-class PlatformAccountSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PlatformAccount
-        fields = ("id", "name", "account", "password", "url", "note", "sort_order")
-
 
 class SharedAppleIDPageSerializer(serializers.ModelSerializer):
     class Meta:

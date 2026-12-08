@@ -31,7 +31,6 @@ from backend.apps.catalog.models import (
     PaymentRecord,
     PaymentTutorial,
     Platform,
-    PlatformAccount,
     SKU,
     Tag,
 )
@@ -39,8 +38,6 @@ from backend.apps.catalog.models import (
 SEED_USER_PREFIX = "seed_emp_"
 SEED_PLATFORM_PREFIX = "Seed平台 "
 SEED_PAYMENT_NOTE = "seed_demo_data"
-SEED_PLATFORM_ACCOUNT_DEMO_NOTE = "批量演示数据"
-SEED_PLATFORM_ACCOUNT_DEMO_URL = "example.com/platform/"
 
 
 class Command(BaseCommand):
@@ -97,13 +94,9 @@ class Command(BaseCommand):
         ).delete()
         deleted_users, _ = qs_users.delete()
         deleted_plat, _ = Platform.objects.filter(name__startswith=SEED_PLATFORM_PREFIX).delete()
-        deleted_pa, _ = PlatformAccount.objects.filter(
-            Q(url__icontains=SEED_PLATFORM_ACCOUNT_DEMO_URL) | Q(note=SEED_PLATFORM_ACCOUNT_DEMO_NOTE)
-        ).delete()
         self.stdout.write(
             self.style.WARNING(
-                f"已清理：收款记录 {deleted_pay} 条，用户 {deleted_users} 个，平台 {deleted_plat} 个（级联业务/SKU），"
-                f"平台账号密码演示行 {deleted_pa} 条。"
+                f"已清理：收款记录 {deleted_pay} 条，用户 {deleted_users} 个，平台 {deleted_plat} 个（级联业务/SKU）。"
             )
         )
 
