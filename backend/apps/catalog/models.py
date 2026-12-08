@@ -330,6 +330,56 @@ class PlatformAccount(models.Model):
         return self.name
 
 
+class ToolboxSite(models.Model):
+    """薪火工具箱 · 工具网址（2FA、接码、邮箱等不属于任何平台的网站）。"""
+
+    category = models.CharField(max_length=50, verbose_name="模块")
+    name = models.CharField(max_length=100, verbose_name="名称")
+    url = models.URLField(max_length=500, verbose_name="网址")
+    note = models.CharField(max_length=300, blank=True, verbose_name="备注")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ToolboxFormat(models.Model):
+    """薪火工具箱 · 账号格式（如 账号----密码----辅助邮箱）。"""
+
+    category = models.CharField(max_length=50, verbose_name="模块")
+    name = models.CharField(max_length=100, verbose_name="名称")
+    format = models.CharField(max_length=300, verbose_name="格式")
+    example = models.CharField(max_length=500, blank=True, verbose_name="示例")
+    note = models.CharField(max_length=300, blank=True, verbose_name="备注")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ToolboxChannel(models.Model):
+    """薪火工具箱 · 渠道（公司的进货/合作渠道，带登录账号密码）。"""
+
+    name = models.CharField(max_length=100, verbose_name="名称")
+    url = models.URLField(max_length=500, blank=True, verbose_name="网址")
+    account = models.CharField(max_length=200, blank=True, verbose_name="账号")
+    password = models.CharField(max_length=500, blank=True, verbose_name="密码")
+    note = models.CharField(max_length=500, blank=True, verbose_name="备注")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class PaymentRecord(models.Model):
     channel = models.CharField(max_length=50, choices=PAYMENT_CHANNELS, verbose_name="收款渠道")
     order_count = models.PositiveIntegerField(default=0, verbose_name="订单数")

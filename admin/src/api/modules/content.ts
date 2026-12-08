@@ -7,6 +7,9 @@ export type ContentKey =
   | 'pict-cart-pages'
   | 'fanbox-stats-pages'
   | 'platform-accounts'
+  | 'toolbox-sites'
+  | 'toolbox-formats'
+  | 'toolbox-channels'
 
 export interface ContentRow {
   id: number

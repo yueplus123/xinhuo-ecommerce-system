@@ -204,6 +204,12 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         }
       },
       {
+        path: 'toolbox',
+        component: () => import('@/views/Xinhuo/ToolboxPage.vue'),
+        name: 'XinhuoToolbox',
+        meta: { title: '薪火工具箱', icon: 'Briefcase', navGroup: 4 }
+      },
+      {
         // 「常用卡 / 常用号」已删除
         path: 'common-cards/:rest(.*)*',
         redirect: '/data-screen',
