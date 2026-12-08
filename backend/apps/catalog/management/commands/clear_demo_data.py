@@ -21,14 +21,11 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.db.models import Q
 
-from backend.apps.catalog.models import PaymentRecord, PaymentTutorial, Platform, PlatformAccount, Tag
+from backend.apps.catalog.models import PaymentRecord, PaymentTutorial, Platform, Tag
 
 SEED_USER_PREFIX = "seed_emp_"
 SEED_PLATFORM_PREFIX = "Seed平台 "
 SEED_PAYMENT_NOTE = "seed_demo_data"
-# 与历史批量写入的「平台账号密码」演示行一致（非 seed_demo_data 命令写入）
-SEED_PLATFORM_ACCOUNT_DEMO_NOTE = "批量演示数据"
-SEED_PLATFORM_ACCOUNT_DEMO_URL = "example.com/platform/"
 
 _TAG_PLATFORM_DEMO = re.compile(r"^平台标签\d{2}$")
 _TAG_CHANNEL_DEMO = re.compile(r"^渠道标签\d{2}$")
@@ -70,27 +67,22 @@ class Command(BaseCommand):
         if not keep_tutorials:
             tut_qs = PaymentTutorial.objects.filter(detail_url__icontains="example.com/tutorial")
 
-        pa_qs = PlatformAccount.objects.filter(
-            Q(url__icontains=SEED_PLATFORM_ACCOUNT_DEMO_URL) | Q(note=SEED_PLATFORM_ACCOUNT_DEMO_NOTE)
-        )
 
         n_pay = pay_qs.count()
         n_user = user_qs.count()
         n_plat = plat_qs.count()
         n_tag = len(demo_tags)
         n_tut = tut_qs.count()
-        n_pa = pa_qs.count()
 
         self.stdout.write(
             "将处理：收款记录 {} 条，演示用户 {} 个，演示平台 {} 个，"
-            "演示标签 {} 个，支付教程 {} 条（{}），平台账号密码演示行 {} 条。".format(
+            "演示标签 {} 个，支付教程 {} 条（{}）。".format(
                 n_pay,
                 n_user,
                 n_plat,
                 n_tag,
                 n_tut,
                 "保留 example 教程" if keep_tutorials else "含 example.com/tutorial",
-                n_pa,
             )
         )
 
@@ -109,12 +101,11 @@ class Command(BaseCommand):
                 d_tut = 0
             else:
                 d_tut, _ = tut_qs.delete()
-            d_pa, _ = pa_qs.delete()
 
         self.stdout.write(
             self.style.SUCCESS(
                 f"已删除：收款相关 {d_pay} 行，用户 {d_user} 行，平台级联 {d_plat} 行，"
-                f"标签 {d_tag} 个，支付教程 {d_tut} 行，平台账号密码 {d_pa} 行。"
+                f"标签 {d_tag} 个，支付教程 {d_tut} 行。"
             )
         )
         self.stdout.write("提示：管理员账号、自建平台/大厅板块等未匹配上述规则的，不会被删除。")

@@ -24,8 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     name: '页面链接与资料',
     items: [
       { title: '链接页管理', desc: '共享苹果ID / pict / fanbox 的链接', path: '/link-pages', icon: 'Link' },
-      { title: 'AAA图文远程', desc: '远程电脑图文教程链接', path: '/payment-tutorials', icon: 'Document' },
-      { title: '平台账号管理', desc: '平台账号密码表', path: '/platform-accounts', icon: 'Key' }
+      { title: 'AAA图文远程', desc: '远程电脑图文教程链接', path: '/payment-tutorials', icon: 'Document' }
     ]
   },
   {
@@ -37,7 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/knowledge',
         icon: 'Notebook'
       },
-      { title: '薪火工具箱', desc: '工具网址 / 账号格式 / 渠道，所有职员可看', path: '/toolbox', icon: 'Briefcase' },
+      { title: '薪火工具箱', desc: '工具网址 / 账号格式 / 渠道 / 虚拟卡平台，所有职员可看', path: '/toolbox', icon: 'Briefcase' },
       { title: '月度目标', desc: '每月一个全公司 GMV 目标（职员端数据大屏「本月目标」）', path: '/gmv-target', icon: 'Aim' },
       { title: '日元充值汇率', desc: '自动汇率 + 系数（职员端大厅顶部、企微群每天 08:30 推送）', path: '/card-fx', icon: 'Money' },
       { title: '平台标签池', desc: '平台的标签选项', path: '/platform-tag-pool', icon: 'PriceTag' },

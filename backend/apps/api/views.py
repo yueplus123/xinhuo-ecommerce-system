@@ -32,7 +32,6 @@ from backend.apps.catalog.models import (
     ChannelTagPool,
     Platform,
     PlatformTagPool,
-    PlatformAccount,
     SharedAppleIDPage,
     PictCartPage,
     FanboxStatsPage,
@@ -53,7 +52,6 @@ from .serializers import (
     PaymentRecordSerializer,
     PaymentTutorialSerializer,
     ChannelTagPoolSerializer,
-    PlatformAccountSerializer,
     PlatformDetailSerializer,
     PlatformListSerializer,
     PlatformTagPoolSerializer,
@@ -884,26 +882,21 @@ class PaymentTutorialListAPIView(_NamedListAPIView):
     model = PaymentTutorial
 
 
-class PlatformAccountListAPIView(generics.ListAPIView):
-    permission_classes = [StaffOnlyPermission]
-    serializer_class = PlatformAccountSerializer
-
-    def get_queryset(self):
-        return PlatformAccount.objects.order_by("sort_order", "id")
-
-
 class ToolboxAPIView(APIView):
     """职员端「薪火工具箱」：工具网址 + 账号格式（后台维护，所有职员可看）。"""
 
     permission_classes = [StaffOnlyPermission]
 
     def get(self, request):
-        from backend.apps.catalog.models import ToolboxChannel, ToolboxFormat, ToolboxSite
+        from backend.apps.catalog.models import ToolboxCardPlatform, ToolboxChannel, ToolboxFormat, ToolboxSite
+
+        acct = ("id", "name", "url", "account", "password", "note")
 
         return Response({
             "sites": list(ToolboxSite.objects.values("id", "category", "name", "url", "note")),
             "formats": list(ToolboxFormat.objects.values("id", "category", "name", "format", "example", "note")),
-            "channels": list(ToolboxChannel.objects.values("id", "name", "url", "account", "password", "note")),
+            "channels": list(ToolboxChannel.objects.values(*acct)),
+            "cards": list(ToolboxCardPlatform.objects.values(*acct)),
         })
 
 

@@ -38,7 +38,7 @@ const channelFields: ContentField[] = [
   { prop: 'note', label: '备注', type: 'textarea', placeholder: '选填' }
 ]
 
-const active = ref<'sites' | 'formats' | 'channels'>('sites')
+const active = ref<'sites' | 'formats' | 'channels' | 'cards'>('sites')
 </script>
 
 <template>
@@ -69,6 +69,15 @@ const active = ref<'sites' | 'formats' | 'channels'>('sites')
           noun="渠道"
           :fields="channelFields"
           hint="职员端「薪火工具箱 → 渠道」显示，职员可见可复制；密码在本列表中打码，编辑时可见"
+        />
+      </ElTabPane>
+      <ElTabPane label="虚拟卡平台" name="cards" lazy>
+        <ContentCrud
+          v-if="active === 'cards'"
+          content-key="toolbox-card-platforms"
+          noun="平台"
+          :fields="channelFields"
+          hint="职员端「薪火工具箱 → 虚拟卡平台」显示（原「平台账号密码」）；密码在本列表中打码，编辑时可见"
         />
       </ElTabPane>
     </ElTabs>

@@ -20,7 +20,6 @@ from .models import (
     PAYMENT_CHANNELS,
     PaymentTutorial,
     Platform,
-    PlatformAccount,
     PlatformTagPool,
     PaymentRecord,
     SharedAppleIDPage,
@@ -177,28 +176,6 @@ class ChannelTagPoolQuickForm(forms.ModelForm):
         if commit:
             obj.save()
         return obj
-
-
-class PlatformAccountForm(forms.ModelForm):
-    url = forms.CharField(required=False)
-
-    class Meta:
-        model = PlatformAccount
-        fields = ("name", "account", "password", "url", "note")
-        widgets = {
-            "url": forms.TextInput(attrs={"placeholder": "例如：example.com"}),
-            "note": forms.Textarea(attrs={"rows": 3}),
-        }
-
-    def clean_url(self):
-        value = normalize_url_value(self.cleaned_data.get("url"))
-        if not value:
-            return value
-        try:
-            URLValidator()(value)
-        except ValidationError as exc:
-            raise ValidationError("请输入网址。") from exc
-        return value
 
 
 class StaffUserForm(forms.ModelForm):

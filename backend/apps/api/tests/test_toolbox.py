@@ -19,7 +19,9 @@ class ToolboxTests(TestCase):
         self.assertEqual(self.staff.post("/api/manage/content/toolbox-sites/", {}, format="json").status_code, 403)
         r = self.admin.post("/api/manage/content/toolbox-channels/", {"name": "1688", "url": "", "account": "a", "password": "p", "note": ""}, format="json")
         self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(self.admin.post("/api/manage/content/toolbox-card-platforms/", {"name": "汇通", "account": "a", "password": "p"}, format="json").status_code, 201)
         d = self.staff.get("/api/toolbox/").data
+        self.assertEqual(d["cards"][0]["name"], "汇通")
         self.assertEqual(d["channels"][0]["password"], "p")
         self.assertEqual(d["sites"][0]["name"], "2FA")
         self.assertEqual(d["formats"][0]["format"], "账号----密码----辅助邮箱")

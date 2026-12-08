@@ -311,25 +311,6 @@ class PaymentTutorial(models.Model):
         return self.name
 
 
-class PlatformAccount(models.Model):
-    name = models.CharField(max_length=200, verbose_name="平台名称")
-    account = models.CharField(max_length=200, verbose_name="账号")
-    password = models.CharField(max_length=500, verbose_name="密码")
-    url = models.URLField(blank=True, verbose_name="网址链接")
-    note = models.CharField(max_length=500, blank=True, verbose_name="备注")
-    sort_order = models.PositiveIntegerField(
-        default=0,
-        help_text="数字越小越靠前；职员端平台账号密码表按此顺序展示。",
-        verbose_name="排序",
-    )
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-
-    def __str__(self) -> str:
-        return self.name
-
-
 class ToolboxSite(models.Model):
     """薪火工具箱 · 工具网址（2FA、接码、邮箱等不属于任何平台的网站）。"""
 
@@ -365,6 +346,23 @@ class ToolboxFormat(models.Model):
 
 class ToolboxChannel(models.Model):
     """薪火工具箱 · 渠道（公司的进货/合作渠道，带登录账号密码）。"""
+
+    name = models.CharField(max_length=100, verbose_name="名称")
+    url = models.URLField(max_length=500, blank=True, verbose_name="网址")
+    account = models.CharField(max_length=200, blank=True, verbose_name="账号")
+    password = models.CharField(max_length=500, blank=True, verbose_name="密码")
+    note = models.CharField(max_length=500, blank=True, verbose_name="备注")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ToolboxCardPlatform(models.Model):
+    """薪火工具箱 · 虚拟卡平台（原「平台账号密码」页的内容迁到这里）。"""
 
     name = models.CharField(max_length=100, verbose_name="名称")
     url = models.URLField(max_length=500, blank=True, verbose_name="网址")
