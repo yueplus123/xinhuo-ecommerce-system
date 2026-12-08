@@ -49,6 +49,7 @@ urlpatterns = [
     path("ledger/wallet/", ledger_views.WalletListAPIView.as_view(), name="ledger-wallet-list"),
     path("ledger/wallet/<str:pk>/", ledger_views.WalletDetailAPIView.as_view(), name="ledger-wallet-detail"),
     path("ledger/stats/", ledger_views.LedgerStatsAPIView.as_view(), name="ledger-stats"),
+    path("ledger/settlements/", ledger_views.LedgerSettlementsAPIView.as_view(), name="ledger-settlements"),
     path("data-screen/", views.DataScreenAPIView.as_view(), name="data-screen"),
     path("admin/gmv-targets/", gmv_target_views.GmvTargetAPIView.as_view(), name="admin-gmv-targets"),
     path("platforms/", views.PlatformListAPIView.as_view(), name="platform_list"),

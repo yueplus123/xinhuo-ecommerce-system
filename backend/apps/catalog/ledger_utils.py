@@ -126,6 +126,8 @@ def sync_ledger_status_fields(row: LedgerRecord, status: str | None = None) -> N
             row.settled_at = row.record_at or format_beijing_datetime()
     elif s == LedgerRecord.Status.ACTIVE:
         row.settled_at = None
+        row.settle_batch = ""
+        row.settle_source = ""
 
 
 def ledger_record_to_json(r: LedgerRecord) -> dict:

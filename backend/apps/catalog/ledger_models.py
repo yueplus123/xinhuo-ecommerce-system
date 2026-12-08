@@ -63,6 +63,9 @@ class LedgerRecord(models.Model):
         db_index=True,
     )
     settled_at = models.CharField(max_length=64, blank=True, null=True)
+    # 同一次「清账」的记录共用一个批次号（2026-12 起；之前的记录为空），数据大屏按批次画每次清账走势
+    settle_batch = models.CharField(max_length=36, blank=True, default="", db_index=True)
+    settle_source = models.CharField(max_length=16, blank=True, default="")  # chat=群里清账 / admin=后台清账
 
     class Meta:
         verbose_name = "记账记录"

@@ -30,6 +30,17 @@ async function wrap<T>(p: Promise<{ data: T }>): Promise<T> {
 
 const L = '/ledger'
 
+/** 一次清账的汇总 */
+export interface SettlementRow {
+  batch: string
+  source: 'chat' | 'admin' | ''
+  settledAt: string
+  scope: string
+  count: number
+  amount: number
+  profit: number
+}
+
 export type CatalogOption = { id: string; label: string }
 export type Business = { id: string; name: string; options: CatalogOption[] }
 export type LedgerRow = {
@@ -128,6 +139,8 @@ export const api = {
     wrap(apiClient.patch<LedgerRow>(`${L}/ledger/${id}/settle/`, { settledAt })),
   ledgerSetStatus: (id: string, status: LedgerRow['status']) =>
     wrap(apiClient.patch<LedgerRow>(`${L}/ledger/${id}/status/`, { status })),
+  settlements: (limit = 20) =>
+    wrap(apiClient.get<SettlementRow[]>(`${L}/settlements/`, { params: { limit } })),
   ledgerBulkStatus: (ids: string[], status: LedgerRow['status']) =>
     wrap(apiClient.post<{ ok: boolean; updated: number }>(`${L}/ledger/bulk-status/`, { ids, status })),
   ledgerUpdate: (
