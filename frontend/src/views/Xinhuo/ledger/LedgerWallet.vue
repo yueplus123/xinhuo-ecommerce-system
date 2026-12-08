@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// 钱包余额：新增表单 + 记录表 + 编辑弹窗（新增/编辑共用 WalletFields）
-import { computed, onMounted, ref } from 'vue'
+// 钱包余额：只记一个总金额 + 备注（2026-12 起不再分微信 / 支付宝 / 卡片 / 小荷包）
+import { onMounted, ref } from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -16,24 +16,6 @@ import {
 } from 'element-plus'
 import { api, type WalletRow } from '@/api/xinhuo/ledger'
 import { formatBeijing, formatMoneyOnBlur, notifyWalletUpdated, parseMoney, sanitizeMoneyInput } from './ledgerUtils'
-
-const FIELDS = [
-  { key: 'wechat', label: '微信' },
-  { key: 'alipay', label: '支付宝' },
-  { key: 'card', label: '卡片' },
-  { key: 'pocket', label: '小荷包' }
-] as const
-type Key = (typeof FIELDS)[number]['key']
-type Money = Record<Key, string>
-
-const emptyMoney = (): Money => ({ wechat: '', alipay: '', card: '', pocket: '' })
-const total = (m: Money) => (Math.round(FIELDS.reduce((a, f) => a + parseMoney(m[f.key]), 0) * 100) / 100).toFixed(2)
-const toBody = (m: Money) => ({
-  wechat: parseMoney(m.wechat),
-  alipay: parseMoney(m.alipay),
-  card: parseMoney(m.card),
-  pocket: parseMoney(m.pocket)
-})
 
 const rows = ref<WalletRow[]>([])
 const loadError = ref('')
@@ -51,14 +33,23 @@ async function afterMutation() {
   notifyWalletUpdated()
 }
 
+const money = (v: unknown) =>
+  (Number.isFinite(Number(v)) ? Number(v) : 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 // ---------- 新增 ----------
-const form = ref<Money>(emptyMoney())
+const total = ref('')
+const note = ref('')
 const saving = ref(false)
 async function submit() {
+  if (!total.value.trim()) {
+    ElMessage.warning('请填写总金额')
+    return
+  }
   saving.value = true
   try {
-    await api.walletCreate({ recordAt: formatBeijing(), ...toBody(form.value) })
-    form.value = emptyMoney()
+    await api.walletCreate({ recordAt: formatBeijing(), total: parseMoney(total.value), note: note.value.trim() })
+    total.value = ''
+    note.value = ''
     ElMessage.success('已保存')
     await afterMutation()
   } catch (e) {
@@ -72,21 +63,26 @@ async function submit() {
 const editOpen = ref(false)
 const editRow = ref<WalletRow | null>(null)
 const editAt = ref('')
-const editForm = ref<Money>(emptyMoney())
+const editTotal = ref('')
+const editNote = ref('')
 const editSaving = ref(false)
-const fmt = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0).toFixed(2)
 
 function openEdit(r: WalletRow) {
   editRow.value = r
   editAt.value = r.recordAt
-  editForm.value = { wechat: fmt(r.wechat), alipay: fmt(r.alipay), card: fmt(r.card), pocket: fmt(r.pocket) }
+  editTotal.value = (Number(r.total) || 0).toFixed(2)
+  editNote.value = r.note || ''
   editOpen.value = true
 }
 async function saveEdit() {
   if (!editRow.value) return
   editSaving.value = true
   try {
-    await api.walletUpdate(editRow.value.id, { recordAt: editAt.value, ...toBody(editForm.value) })
+    await api.walletUpdate(editRow.value.id, {
+      recordAt: editAt.value,
+      total: parseMoney(editTotal.value),
+      note: editNote.value.trim()
+    })
     editOpen.value = false
     await afterMutation()
   } catch (e) {
@@ -109,9 +105,6 @@ async function remove(r: WalletRow) {
     ElMessage.error((e as Error).message)
   }
 }
-
-const totalNew = computed(() => total(form.value))
-const totalEdit = computed(() => total(editForm.value))
 </script>
 
 <template>
@@ -120,17 +113,20 @@ const totalEdit = computed(() => total(editForm.value))
 
     <ElCard shadow="never" class="mb-16px">
       <ElForm inline @submit.prevent="submit">
-        <ElFormItem v-for="f in FIELDS" :key="f.key" :label="f.label">
+        <ElFormItem label="总金额">
           <ElInput
-            v-model="form[f.key]"
+            v-model="total"
             inputmode="decimal"
             autocomplete="off"
-            style="width: 130px"
-            @input="form[f.key] = sanitizeMoneyInput($event)"
-            @blur="form[f.key] = formatMoneyOnBlur(form[f.key])"
+            placeholder="0.00"
+            style="width: 180px"
+            @input="total = sanitizeMoneyInput($event)"
+            @blur="total = formatMoneyOnBlur(total)"
           />
         </ElFormItem>
-        <ElFormItem label="总计（自动）"><ElInput :model-value="totalNew" readonly style="width: 130px" /></ElFormItem>
+        <ElFormItem label="备注">
+          <ElInput v-model="note" maxlength="255" placeholder="选填" style="width: 320px" />
+        </ElFormItem>
         <ElFormItem><ElButton type="primary" :loading="saving" native-type="submit">保存本条</ElButton></ElFormItem>
       </ElForm>
     </ElCard>
@@ -143,12 +139,11 @@ const totalEdit = computed(() => total(editForm.value))
         </div>
       </template>
       <ElTable :data="rows" border stripe empty-text="暂无记录">
-        <ElTableColumn prop="recordAt" label="记录日期" min-width="160" />
-        <ElTableColumn prop="wechat" label="微信" />
-        <ElTableColumn prop="alipay" label="支付宝" />
-        <ElTableColumn prop="card" label="卡片" />
-        <ElTableColumn prop="pocket" label="小荷包" />
-        <ElTableColumn prop="total" label="总计" />
+        <ElTableColumn prop="recordAt" label="记录日期" width="200" />
+        <ElTableColumn label="总金额" width="180">
+          <template #default="{ row }">{{ money(row.total) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="note" label="备注" min-width="200" show-overflow-tooltip />
         <ElTableColumn label="操作" width="120">
           <template #default="{ row }">
             <ElButton link type="primary" @click="openEdit(row)">修改</ElButton>
@@ -159,18 +154,18 @@ const totalEdit = computed(() => total(editForm.value))
     </ElCard>
 
     <ElDialog v-model="editOpen" title="编辑钱包余额" width="460px" destroy-on-close>
-      <ElForm label-width="110px">
+      <ElForm label-width="90px">
         <ElFormItem label="记录日期"><ElInput v-model="editAt" /></ElFormItem>
-        <ElFormItem v-for="f in FIELDS" :key="f.key" :label="f.label">
+        <ElFormItem label="总金额">
           <ElInput
-            v-model="editForm[f.key]"
+            v-model="editTotal"
             inputmode="decimal"
             autocomplete="off"
-            @input="editForm[f.key] = sanitizeMoneyInput($event)"
-            @blur="editForm[f.key] = formatMoneyOnBlur(editForm[f.key])"
+            @input="editTotal = sanitizeMoneyInput($event)"
+            @blur="editTotal = formatMoneyOnBlur(editTotal)"
           />
         </ElFormItem>
-        <ElFormItem label="总计"><ElInput :model-value="totalEdit" readonly /></ElFormItem>
+        <ElFormItem label="备注"><ElInput v-model="editNote" maxlength="255" placeholder="选填" /></ElFormItem>
       </ElForm>
       <template #footer>
         <ElButton @click="editOpen = false">取消</ElButton>

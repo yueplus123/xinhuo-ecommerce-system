@@ -160,6 +160,7 @@ def wallet_record_to_json(r) -> dict:
         "card": float(r.card),
         "pocket": float(r.pocket),
         "total": float(r.total),
+        "note": r.note or "",
     }
 
 

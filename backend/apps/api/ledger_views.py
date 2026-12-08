@@ -410,19 +410,13 @@ class WalletListAPIView(APIView):
         return Response([wallet_record_to_json(r) for r in rows])
 
     def post(self, request):
+        # 只填总金额 + 备注（旧的分项字段不再使用）
         data = request.data
-        w = decimal_num(data.get("wechat"))
-        a = decimal_num(data.get("alipay"))
-        c = decimal_num(data.get("card"))
-        p = decimal_num(data.get("pocket"))
         row = LedgerWalletRecord.objects.create(
             id=new_uuid(),
             record_at=str(data.get("recordAt") or ""),
-            wechat=w,
-            alipay=a,
-            card=c,
-            pocket=p,
-            total=w + a + c + p,
+            total=decimal_num(data.get("total")),
+            note=str(data.get("note") or "").strip()[:255],
         )
         return Response(wallet_record_to_json(row))
 
@@ -435,16 +429,11 @@ class WalletDetailAPIView(APIView):
         if not row:
             return _err("未找到记录", status.HTTP_404_NOT_FOUND)
         data = request.data
-        w = decimal_num(data.get("wechat"))
-        a = decimal_num(data.get("alipay"))
-        c = decimal_num(data.get("card"))
-        p = decimal_num(data.get("pocket"))
         row.record_at = str(data.get("recordAt", row.record_at))
-        row.wechat = w
-        row.alipay = a
-        row.card = c
-        row.pocket = p
-        row.total = w + a + c + p
+        if "total" in data:
+            row.total = decimal_num(data.get("total"))
+        if "note" in data:
+            row.note = str(data.get("note") or "").strip()[:255]
         row.save()
         return Response(wallet_record_to_json(row))
 

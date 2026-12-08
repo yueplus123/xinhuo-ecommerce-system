@@ -78,6 +78,8 @@ class LedgerWalletRecord(models.Model):
     card = models.DecimalField(max_digits=16, decimal_places=2, default=0)
     pocket = models.DecimalField(max_digits=16, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    # 2026-12 起只填总金额 + 备注；微信/支付宝/卡片/小荷包只保留旧记录，不再填写
+    note = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:
         verbose_name = "钱包余额记录"

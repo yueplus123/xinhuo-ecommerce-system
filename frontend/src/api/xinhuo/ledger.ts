@@ -64,6 +64,7 @@ export type WalletRow = {
   card: number
   pocket: number
   total: number
+  note: string
 }
 export type Stats = {
   ledgerCount: number
@@ -163,16 +164,10 @@ export const api = {
       ),
     ),
   walletList: () => wrap(apiClient.get<WalletRow[]>(`${L}/wallet/`)),
-  walletCreate: (body: {
-    recordAt: string
-    wechat: number
-    alipay: number
-    card: number
-    pocket: number
-  }) => wrap(apiClient.post<WalletRow>(`${L}/wallet/`, body)),
+  walletCreate: (body: { recordAt: string; total: number; note: string }) => wrap(apiClient.post<WalletRow>(`${L}/wallet/`, body)),
   walletUpdate: (
     id: string,
-    body: { recordAt: string; wechat: number; alipay: number; card: number; pocket: number },
+    body: { recordAt: string; total: number; note: string },
   ) => wrap(apiClient.put<WalletRow>(`${L}/wallet/${id}/`, body)),
   walletDelete: (id: string) =>
     wrap(apiClient.delete<{ ok: boolean }>(`${L}/wallet/${id}/`)),
