@@ -18,7 +18,7 @@ const loading = ref(false)
 const loadErr = ref('')
 const form = reactive({ url: '', note: '' })
 const adding = ref(false)
-const edit = reactive({ open: false, id: 0, url: '', note: '', enabled: true, saving: false })
+const edit = reactive({ open: false, id: 0, url: '', note: '', custom_name: '', auto_name: '', enabled: true, saving: false })
 let timer: number | undefined
 
 const PAY: Record<string, [string, string]> = {
@@ -81,7 +81,7 @@ async function crawlEverything() {
 
 async function toggle(r: SupplierShopRow, v: boolean) {
   try {
-    await updateShop(r.id, { url: r.url, note: r.note, enabled: v })
+    await updateShop(r.id, { url: r.url, note: r.note, custom_name: r.custom_name, enabled: v })
     r.enabled = v
   } catch (e) {
     ElMessage.error(formatRequestError(e, '保存失败'))
@@ -89,12 +89,12 @@ async function toggle(r: SupplierShopRow, v: boolean) {
 }
 
 function openEdit(r: SupplierShopRow) {
-  Object.assign(edit, { open: true, id: r.id, url: r.url, note: r.note, enabled: r.enabled, saving: false })
+  Object.assign(edit, { open: true, id: r.id, url: r.url, note: r.note, custom_name: r.custom_name, auto_name: r.auto_name, enabled: r.enabled, saving: false })
 }
 async function saveEdit() {
   edit.saving = true
   try {
-    await updateShop(edit.id, { url: edit.url.trim(), note: edit.note.trim(), enabled: edit.enabled })
+    await updateShop(edit.id, { url: edit.url.trim(), note: edit.note.trim(), custom_name: edit.custom_name.trim(), enabled: edit.enabled })
     edit.open = false
     ElMessage.success('已保存')
     await load(true)
@@ -193,6 +193,9 @@ onBeforeUnmount(() => clearTimeout(timer))
     <ElDialog v-model="edit.open" title="编辑发卡网" width="480px">
       <ElForm label-width="80px">
         <ElFormItem label="网址"><ElInput v-model="edit.url" /></ElFormItem>
+        <ElFormItem label="店铺名">
+          <ElInput v-model="edit.custom_name" :placeholder="edit.auto_name ? `留空用抓到的：${edit.auto_name}` : '没抓到店名时可以自己填'" />
+        </ElFormItem>
         <ElFormItem label="备注"><ElInput v-model="edit.note" /></ElFormItem>
         <ElFormItem label="自动抓取"><ElSwitch v-model="edit.enabled" /></ElFormItem>
       </ElForm>

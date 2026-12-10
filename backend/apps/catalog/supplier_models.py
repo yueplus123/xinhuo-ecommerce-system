@@ -16,6 +16,7 @@ class SupplierShop(models.Model):
 
     url = models.CharField(max_length=300, verbose_name="网址")
     note = models.CharField(max_length=300, blank=True, verbose_name="备注")
+    custom_name = models.CharField(max_length=120, blank=True, verbose_name="店铺名（手动）")  # 填了就用它，不用抓到的
     enabled = models.BooleanField(default=True, verbose_name="自动抓取")
     sort_order = models.PositiveIntegerField(default=0)
 
@@ -33,8 +34,12 @@ class SupplierShop(models.Model):
     class Meta:
         ordering = ["sort_order", "id"]
 
+    @property
+    def display_name(self) -> str:
+        return self.custom_name or self.name
+
     def __str__(self) -> str:
-        return self.name or self.url
+        return self.display_name or self.url
 
 
 class SupplierProduct(models.Model):

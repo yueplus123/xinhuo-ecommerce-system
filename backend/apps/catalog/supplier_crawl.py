@@ -290,10 +290,10 @@ def _acg_stock(v) -> tuple[str, int | None]:
     if re.fullmatch(r"-?\d+", s):
         n = int(s)
         return ("out" if n <= 0 else ("low" if n <= 5 else "in")), n
+    if re.search(r"少量|紧张|一般|即将售罄|不多", s):
+        return "low", None
     if re.search(r"没有|无货|缺货|售罄|不足|0件", s):
         return "out", 0
-    if re.search(r"少量|紧张|一般", s):
-        return "low", None
     return "in", None
 
 
@@ -309,7 +309,12 @@ def crawl_acg_faka(url: str) -> Result:
         if str(p.get("hide") or "0") == "1" or str(p.get("status", 1)) == "0":
             continue
         stock, qty = _acg_stock(p.get("stock"))
-        if str(p.get("order_paused") or "0") == "1":
+        state = str(p.get("stock_state", ""))
+        if state == "0":
+            stock = "out"
+        elif state == "1" and stock == "in":
+            stock = "low"
+        if str(p.get("order_paused") or "").lower() in ("1", "true"):  # 暂停下单
             stock = "out"
         res.items.append(Item(ext_id=str(p.get("id")), name=_text(str(p.get("name") or "")), price=_dec(p.get("price")),
                               stock=stock, qty=qty, url=f"/item/{p.get('id')}"))
@@ -451,7 +456,7 @@ def write_status(started, finished) -> dict:
         "total": len(shops),
         "ok": sum(1 for s in shops if not s.last_error),
         "failed": [
-            {"name": s.name or s.url, "url": s.url, "error": s.last_error, "streak": s.fail_streak}
+            {"name": s.display_name or s.url, "url": s.url, "error": s.last_error, "streak": s.fail_streak}
             for s in shops if s.last_error
         ],
         "products": sum(s.product_count for s in shops),
