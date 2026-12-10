@@ -1,0 +1,1 @@
+import{j as s}from"./index-d5iTMVZj.js";const p=()=>s.get("/fanbox-stats-pages/"),a=()=>s.get("/pict-cart-pages/"),o=()=>s.get("/shared-apple-id-pages/"),r=()=>s.get("/toolbox/"),g=t=>s.get("/suppliers/products/",{params:t}),l=t=>s.post(`/suppliers/shops/${t}/refresh/`),c=t=>s.get(`/suppliers/shops/${t}/refresh/`);export{p as a,a as b,g as c,c as d,r as g,o as l,l as r};
