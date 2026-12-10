@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from . import admin_catalog_views, card_fx_views, server_monitor_views, gmv_target_views, card_manager_views, catalog_library, knowledge_views, ledger_views, mail_push_views, manage_accounts, manage_catalog, manage_content, manage_pools, manage_sku, views
+from . import admin_catalog_views, card_fx_views, server_monitor_views, gmv_target_views, card_manager_views, catalog_library, knowledge_views, ledger_views, mail_push_views, manage_accounts, manage_catalog, manage_content, manage_pools, manage_sku, supplier_views, views
 
 app_name = "api"
 
@@ -14,6 +14,7 @@ router.register(
 )
 router.register("subscription-reminders", views.SubscriptionReminderViewSet, basename="subscription-reminder")
 router.register("material-renewals", views.MaterialRenewalViewSet, basename="material-renewal")
+router.register("manage/suppliers/shops", supplier_views.SupplierShopManageViewSet, basename="manage-supplier-shop")
 
 urlpatterns = [
     path("auth/token/", views.ApiTokenObtainPairView.as_view(), name="token_obtain_pair"),
@@ -125,6 +126,8 @@ urlpatterns = [
     path("shared-apple-id-pages/", views.SharedAppleIDPageListAPIView.as_view(), name="shared-apple-id-pages"),
     path("pict-cart-pages/", views.PictCartPageListAPIView.as_view(), name="pict-cart-pages"),
     path("fanbox-stats-pages/", views.FanboxStatsPageListAPIView.as_view(), name="fanbox-stats-pages"),
+    path("suppliers/products/", supplier_views.SupplierProductsAPIView.as_view(), name="supplier-products"),
+    path("suppliers/shops/<int:pk>/refresh/", supplier_views.SupplierShopRefreshAPIView.as_view(), name="supplier-shop-refresh"),
     path("server-monitor/", server_monitor_views.ServerMonitorAPIView.as_view(), name="server-monitor"),
     path("server-monitor/run/", server_monitor_views.ServerMonitorRunAPIView.as_view(), name="server-monitor-run"),
     path("card-fx/", card_fx_views.CardFxAPIView.as_view(), name="card-fx"),

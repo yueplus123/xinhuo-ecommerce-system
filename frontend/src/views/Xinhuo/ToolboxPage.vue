@@ -2,11 +2,12 @@
 // 薪火工具箱：工具网址 / 账号格式 / 渠道（内容在管理后台「薪火工具箱」维护，所有职员可看）
 import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton, ElTabPane, ElTabs } from 'element-plus'
+import SupplyPanel from './SupplyPanel.vue'
 import { getToolbox, type ToolboxChannel, type ToolboxFormat, type ToolboxSite } from '@/api/xinhuo/infoPages'
 
 defineOptions({ name: 'XinhuoToolbox' })
 
-type Tab = 'sites' | 'formats' | 'channels' | 'cards'
+type Tab = 'sites' | 'formats' | 'channels' | 'cards' | 'supply'
 const tab = ref<Tab>('sites')
 const q = ref('')
 const loading = ref(true)
@@ -84,7 +85,8 @@ const placeholder = computed(
       sites: '搜索名称 / 网址 / 备注',
       formats: '搜索格式名称 / 字段',
       channels: '搜索渠道名称 / 账号 / 备注',
-      cards: '搜索平台名称 / 账号 / 备注'
+      cards: '搜索平台名称 / 账号 / 备注',
+      supply: ''
     })[tab.value]
 )
 </script>
@@ -97,11 +99,14 @@ const placeholder = computed(
         <ElTabPane label="账号格式" name="formats" />
         <ElTabPane label="渠道" name="channels" />
         <ElTabPane label="虚拟卡平台" name="cards" />
+        <ElTabPane label="货源" name="supply" />
       </ElTabs>
-      <ElInput v-model="q" clearable :placeholder="placeholder" class="tb-search" />
+      <ElInput v-if="tab !== 'supply'" v-model="q" clearable :placeholder="placeholder" class="tb-search" />
     </div>
 
-    <ElSkeleton v-if="loading" :rows="6" animated />
+    <SupplyPanel v-if="tab === 'supply'" />
+
+    <ElSkeleton v-else-if="loading" :rows="6" animated />
 
     <!-- 工具网址 -->
     <template v-else-if="tab === 'sites'">

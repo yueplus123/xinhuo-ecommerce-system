@@ -906,6 +906,7 @@ class SubscriptionReminderWecomDailyDigest(models.Model):
         return f"{self.user_id} · {self.digest_date}"
 
 
+from .supplier_models import SupplierProduct, SupplierShop  # noqa: E402,F401
 from .ledger_models import (  # noqa: E402,F401
     LedgerBusiness,
     LedgerBusinessOption,
