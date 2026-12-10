@@ -5,6 +5,8 @@ export interface SupplierShopRow {
   id: number
   url: string
   note: string
+  custom_name: string
+  auto_name: string
   enabled: boolean
   sort_order: number
   name: string
@@ -24,8 +26,9 @@ export interface SupplierShopRow {
 
 const B = '/manage/suppliers/shops/'
 export const listShops = () => api.get<SupplierShopRow[]>(B)
-export const createShop = (p: { url: string; note: string; enabled: boolean }) => api.post<SupplierShopRow>(B, p)
-export const updateShop = (id: number, p: { url: string; note: string; enabled: boolean }) =>
+type ShopInput = { url: string; note: string; custom_name?: string; enabled: boolean }
+export const createShop = (p: ShopInput) => api.post<SupplierShopRow>(B, p)
+export const updateShop = (id: number, p: ShopInput) =>
   api.put<SupplierShopRow>(`${B}${id}/`, p)
 export const deleteShop = (id: number) => api.delete(`${B}${id}/`)
 export const crawlShop = (id: number) => api.post<{ started: boolean }>(`${B}${id}/crawl/`)

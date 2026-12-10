@@ -57,6 +57,9 @@ class CrawlerTests(TestCase):
             {"id": 1375, "name": "谷歌 2FA", "price": "6.3", "stock": "没有库存", "hide": 0, "status": 1},
             {"id": 20, "name": "TG 老号", "price": "9.9", "stock": "120", "hide": 0, "status": 1},
             {"id": 21, "name": "隐藏的", "price": "1", "stock": "5", "hide": 1, "status": 1},
+            {"id": 22, "name": "暂停下单", "price": "2", "stock": "50", "hide": 0, "status": 1, "order_paused": True},
+            {"id": 23, "name": "非常多", "price": "3", "stock": "非常多", "stock_state": 4, "hide": 0, "status": 1},
+            {"id": 24, "name": "快没了", "price": "3", "stock": "即将售罄", "stock_state": 1, "hide": 0, "status": 1},
         ]}
         pay = {"code": 200, "data": [{"name": "支付包（手续费0.03％）", "handle": "Epay"}, {"name": "USDT-TRC20", "handle": "BEpusdt"}]}
         routes = {"/user/api/index/commodity": com, "/user/api/index/pay": pay, "/api/v1/public/config": "<html>",
@@ -66,7 +69,8 @@ class CrawlerTests(TestCase):
             r = sc.crawl_acg_faka("https://x.cc/")
         self.assertEqual(r.name, "虾仁商城")
         self.assertEqual([(i.name, i.stock, i.qty, i.url) for i in r.items],
-                         [("谷歌 2FA", "out", 0, "/item/1375"), ("TG 老号", "in", 120, "/item/20")])
+                         [("谷歌 2FA", "out", 0, "/item/1375"), ("TG 老号", "in", 120, "/item/20"), ("暂停下单", "out", 50, "/item/22"),
+                          ("非常多", "in", None, "/item/23"), ("快没了", "low", None, "/item/24")])
         self.assertEqual(sc.pay_codes(r.pays), ["ali", "usdt"])
 
     def test_dujiao_next(self):

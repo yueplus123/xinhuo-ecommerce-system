@@ -68,7 +68,7 @@ def _iso(dt):
 
 def _shop_json(s: SupplierShop) -> dict:
     return {
-        "id": s.id, "name": s.name or _domain(s.url), "domain": _domain(s.url), "url": s.url,
+        "id": s.id, "name": s.display_name or _domain(s.url), "auto_name": s.name, "custom_name": s.custom_name, "domain": _domain(s.url), "url": s.url,
         "kind": s.kind, "kind_label": s.get_kind_display(), "pays": pay_codes(s.pay_methods), "pay_names": s.pay_methods,
         "last_run_at": _iso(s.last_run_at), "last_ok_at": _iso(s.last_ok_at), "last_error": s.last_error,
         "fail_streak": s.fail_streak, "product_count": s.product_count, "in_stock_count": s.in_stock_count,
@@ -139,7 +139,7 @@ class SupplierProductsAPIView(APIView):
             if only_chg and not chg:
                 continue
             if groups:
-                hay = (p["name"] + " " + (s.name or "")).lower()
+                hay = (p["name"] + " " + (s.display_name or "")).lower()
                 if not all(any(v in hay for v in grp) for grp in groups):
                     continue
             url = p["url"] or ""
@@ -185,7 +185,7 @@ class SupplierShopManageSerializer(_SortedSerializer):
 
     class Meta:
         model = SupplierShop
-        fields = ("id", "url", "note", "enabled", "sort_order")
+        fields = ("id", "url", "note", "custom_name", "enabled", "sort_order")
 
     def validate_url(self, value):
         value = (value or "").strip()
@@ -200,7 +200,7 @@ class SupplierShopManageSerializer(_SortedSerializer):
 
     def to_representation(self, obj):
         data = super().to_representation(obj)
-        data.update({k: v for k, v in _shop_json(obj).items() if k not in ("id", "url")})
+        data.update({k: v for k, v in _shop_json(obj).items() if k not in ("id", "url", "custom_name")})
         data["running"] = obj.id in _running
         return data
 
