@@ -1,5 +1,7 @@
 """教程+话术（知识库）接口，给职员端 public/knowledge.html 使用。
 
+类型：问答 / 教程 / 快捷语 / 账号格式（原「薪火工具箱 → 账号格式」）。
+
 GET    /api/knowledge/        全部平台 + 全部条目（职员、游客都能看）
 POST   /api/knowledge/        新增（超级管理员 / 老板 / CEO）
 PATCH  /api/knowledge/<id>/   修改（同上）
@@ -38,6 +40,8 @@ def _entry(e: KnowledgeEntry) -> dict:
         "title": e.title,
         "content": e.content,
         "url": e.url,
+        "example": e.example,
+        "note": e.note,
         "tutorials": [int(x) for x in (e.tutorials or []) if str(x).isdigit()],
         "sort_order": e.sort_order,
         "updated_at": int(e.updated_at.timestamp() * 1000) if e.updated_at else None,
@@ -51,7 +55,7 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
     if entry is None or "kind" in data:
         kind = str(data.get("kind") or "").strip()
         if kind not in KINDS:
-            return {}, "类型只能是 问答 / 教程 / 快捷语"
+            return {}, "类型只能是 问答 / 教程 / 快捷语 / 账号格式"
         out["kind"] = kind
     if entry is None or "platform_id" in data:
         pid = data.get("platform_id")
@@ -62,7 +66,7 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
                 out["platform"] = Platform.objects.get(pk=int(pid))
             except (Platform.DoesNotExist, TypeError, ValueError):
                 return {}, "平台不存在"
-    for f, limit in (("title", 300), ("content", 20000), ("url", 1000)):
+    for f, limit in (("title", 300), ("content", 20000), ("url", 1000), ("example", 500), ("note", 300)):
         if entry is None or f in data:
             v = str(data.get(f) or "").strip()
             if len(v) > limit:
@@ -93,7 +97,8 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
     if kind == KnowledgeEntry.KIND_PHRASE and not title and content:
         title = out["title"] = content.replace("\n", " ")[:20]
     if not title:
-        return {}, {"faq": "请填写客户的问题", "tutorial": "请填写教程名称", "phrase": "请填写快捷语"}[kind]
+        return {}, {"faq": "请填写客户的问题", "tutorial": "请填写教程名称", "phrase": "请填写快捷语",
+                    "format": "请填写格式名称"}[kind]
     if kind == KnowledgeEntry.KIND_TUTORIAL:
         if not url:
             return {}, "请填写教程链接"
@@ -106,8 +111,14 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
             URLValidator(schemes=["http", "https"])(url)
         except ValidationError:
             return {}, "链接格式不对，要以 http:// 或 https:// 开头"
-    if kind == KnowledgeEntry.KIND_TUTORIAL:
+    if kind in (KnowledgeEntry.KIND_TUTORIAL, KnowledgeEntry.KIND_FORMAT):
         out["tutorials"] = []
+    if kind == KnowledgeEntry.KIND_FORMAT:
+        if not content:
+            return {}, "请填写格式，如 账号----密码----辅助邮箱"
+    else:
+        # 示例、备注只有账号格式用
+        out["example"] = out["note"] = ""
     if kind in (KnowledgeEntry.KIND_FAQ, KnowledgeEntry.KIND_PHRASE) and not content:
         return {}, "请填写答案" if kind == KnowledgeEntry.KIND_FAQ else "请填写快捷语内容"
     return out, None

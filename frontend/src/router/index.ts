@@ -193,17 +193,24 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         }
       },
       {
-        // 「平台账号密码」已并入薪火工具箱 → 虚拟卡平台
+        // 「平台账号密码」已并入虚拟卡平台
         path: 'platform-accounts',
-        redirect: '/toolbox',
+        redirect: '/card-platforms',
         name: 'PlatformAccountsRedirect',
         meta: { hidden: true }
       },
       {
+        // 「薪火工具箱」已拆掉：账号格式 → 教程+话术，工具网址 → 虚拟卡平台，渠道 / 货源已删除
         path: 'toolbox',
-        component: () => import('@/views/Xinhuo/ToolboxPage.vue'),
-        name: 'XinhuoToolbox',
-        meta: { title: '薪火工具箱', icon: 'Briefcase', navGroup: 4, navGroupStart: true }
+        redirect: '/card-platforms',
+        name: 'XinhuoToolboxRedirect',
+        meta: { hidden: true }
+      },
+      {
+        path: 'card-platforms',
+        component: () => import('@/views/Xinhuo/CardPlatformsPage.vue'),
+        name: 'CardPlatforms',
+        meta: { title: '虚拟卡平台', icon: 'CreditCard', navGroup: 4, navGroupStart: true }
       },
       {
         // 「常用卡 / 常用号」已删除

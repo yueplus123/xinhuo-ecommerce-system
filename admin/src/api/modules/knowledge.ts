@@ -1,7 +1,7 @@
 import api from '@/api/client'
 
 // 教程+话术：职员端「教程+话术」页面的内容，在管理后台新增 / 编辑 / 删除
-export type KnowledgeKind = 'faq' | 'tutorial' | 'phrase'
+export type KnowledgeKind = 'faq' | 'tutorial' | 'phrase' | 'format'
 
 export interface KnowledgePlatform {
   id: number
@@ -16,6 +16,10 @@ export interface KnowledgeEntry {
   title: string
   content: string
   url: string
+  /** 只有账号格式用 */
+  example: string
+  /** 只有账号格式用 */
+  note: string
   tutorials: number[]
   sort_order: number
   updated_at: number | null
@@ -29,7 +33,7 @@ export interface KnowledgeList {
   can_delete: boolean
 }
 
-export type KnowledgePayload = Pick<KnowledgeEntry, 'platform_id' | 'kind' | 'title' | 'content' | 'url' | 'tutorials'>
+export type KnowledgePayload = Pick<KnowledgeEntry, 'platform_id' | 'kind' | 'title' | 'content' | 'url' | 'example' | 'note' | 'tutorials'>
 
 export async function listKnowledge() {
   const { data } = await api.get<KnowledgeList>('/knowledge/')

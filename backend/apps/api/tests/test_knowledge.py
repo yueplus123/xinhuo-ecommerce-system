@@ -18,6 +18,7 @@ class KnowledgeApiTests(TestCase):
         self.guest = U.objects.create_user("g", password="x", is_staff=True)
         self.guest.groups.add(Group.objects.get_or_create(name=GUEST_GROUP_NAME)[0])
         self.p = Platform.objects.create(name="Fanbox")
+        KnowledgeEntry.objects.all().delete()  # 迁移预置的账号格式
 
     def c(self, u):
         c = APIClient()

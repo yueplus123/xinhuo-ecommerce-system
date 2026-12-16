@@ -882,22 +882,16 @@ class PaymentTutorialListAPIView(_NamedListAPIView):
     model = PaymentTutorial
 
 
-class ToolboxAPIView(APIView):
-    """职员端「薪火工具箱」：工具网址 + 账号格式（后台维护，所有职员可看）。"""
+class CardPlatformAPIView(APIView):
+    """职员端「虚拟卡平台」：虚拟卡平台 + 工具网址（后台维护，所有职员可看），按模块分组显示。"""
 
     permission_classes = [StaffOnlyPermission]
 
     def get(self, request):
-        from backend.apps.catalog.models import ToolboxCardPlatform, ToolboxChannel, ToolboxFormat, ToolboxSite
+        from backend.apps.catalog.models import ToolboxCardPlatform
 
-        acct = ("id", "name", "url", "account", "password", "note")
-
-        return Response({
-            "sites": list(ToolboxSite.objects.values("id", "category", "name", "url", "note")),
-            "formats": list(ToolboxFormat.objects.values("id", "category", "name", "format", "example", "note")),
-            "channels": list(ToolboxChannel.objects.values(*acct)),
-            "cards": list(ToolboxCardPlatform.objects.values(*acct)),
-        })
+        fields = ("id", "category", "name", "url", "account", "password", "note")
+        return Response({"items": list(ToolboxCardPlatform.objects.values(*fields))})
 
 
 class SharedAppleIDPageListAPIView(_NamedListAPIView):

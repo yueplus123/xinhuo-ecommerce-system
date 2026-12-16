@@ -22,9 +22,6 @@ from backend.apps.catalog.models import (
     PictCartPage,
     SharedAppleIDPage,
     ToolboxCardPlatform,
-    ToolboxChannel,
-    ToolboxFormat,
-    ToolboxSite,
 )
 
 
@@ -97,44 +94,12 @@ PictCartPageManageSerializer = _link_page_serializer(PictCartPage, required_msg=
 FanboxStatsPageManageSerializer = _link_page_serializer(FanboxStatsPage, required_msg="请输入页面链接。")
 
 
-class ToolboxSiteManageSerializer(_SortedSerializer):
-    url = serializers.CharField(max_length=500)
-
-    class Meta:
-        model = ToolboxSite
-        fields = ("id", "category", "name", "url", "note", "sort_order")
-
-    def validate_url(self, value):
-        return _clean_url(value, required=True, required_msg="请输入网址。", invalid_msg="请输入有效的网址。")
-
-
-class ToolboxFormatManageSerializer(_SortedSerializer):
-    class Meta:
-        model = ToolboxFormat
-        fields = ("id", "category", "name", "format", "example", "note", "sort_order")
-
-
-class _ToolboxAccountSerializer(_SortedSerializer):
+class CardPlatformManageSerializer(_SortedSerializer):
     url = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
     class Meta:
-        fields = ("id", "name", "url", "account", "password", "note", "sort_order")
-
-    def validate_url(self, value):
-        return _clean_url(value, required=False, required_msg="", invalid_msg="请输入有效的网址。")
-
-
-class ToolboxCardPlatformManageSerializer(_ToolboxAccountSerializer):
-    class Meta(_ToolboxAccountSerializer.Meta):
         model = ToolboxCardPlatform
-
-
-class ToolboxChannelManageSerializer(_SortedSerializer):
-    url = serializers.CharField(max_length=500, required=False, allow_blank=True)
-
-    class Meta:
-        model = ToolboxChannel
-        fields = ("id", "name", "url", "account", "password", "note", "sort_order")
+        fields = ("id", "category", "name", "url", "account", "password", "note", "sort_order")
 
     def validate_url(self, value):
         return _clean_url(value, required=False, required_msg="", invalid_msg="请输入有效的网址。")
@@ -202,10 +167,7 @@ PaymentTutorialManageViewSet = _sortable_viewset(PaymentTutorial, PaymentTutoria
 SharedAppleIDPageManageViewSet = _sortable_viewset(SharedAppleIDPage, SharedAppleIDPageManageSerializer)
 PictCartPageManageViewSet = _sortable_viewset(PictCartPage, PictCartPageManageSerializer)
 FanboxStatsPageManageViewSet = _sortable_viewset(FanboxStatsPage, FanboxStatsPageManageSerializer)
-ToolboxSiteManageViewSet = _sortable_viewset(ToolboxSite, ToolboxSiteManageSerializer)
-ToolboxFormatManageViewSet = _sortable_viewset(ToolboxFormat, ToolboxFormatManageSerializer)
-ToolboxChannelManageViewSet = _sortable_viewset(ToolboxChannel, ToolboxChannelManageSerializer)
-ToolboxCardPlatformManageViewSet = _sortable_viewset(ToolboxCardPlatform, ToolboxCardPlatformManageSerializer)
+CardPlatformManageViewSet = _sortable_viewset(ToolboxCardPlatform, CardPlatformManageSerializer)
 
 
 # --------------------------------------------------------------------------- #
@@ -328,10 +290,7 @@ router.register("manage/content/pict-cart-pages", PictCartPageManageViewSet, bas
 router.register(
     "manage/content/fanbox-stats-pages", FanboxStatsPageManageViewSet, basename="manage-fanbox-stats-page"
 )
-router.register("manage/content/toolbox-sites", ToolboxSiteManageViewSet, basename="manage-toolbox-site")
-router.register("manage/content/toolbox-formats", ToolboxFormatManageViewSet, basename="manage-toolbox-format")
-router.register("manage/content/toolbox-channels", ToolboxChannelManageViewSet, basename="manage-toolbox-channel")
-router.register("manage/content/toolbox-card-platforms", ToolboxCardPlatformManageViewSet, basename="manage-toolbox-card-platform")
+router.register("manage/content/card-platforms", CardPlatformManageViewSet, basename="manage-card-platform")
 router.register("manage/content/hall-blocks", HallBlockManageViewSet, basename="manage-hall-block")
 
 urlpatterns = router.urls

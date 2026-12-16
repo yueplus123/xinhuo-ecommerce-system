@@ -311,59 +311,13 @@ class PaymentTutorial(models.Model):
         return self.name
 
 
-class ToolboxSite(models.Model):
-    """薪火工具箱 · 工具网址（2FA、接码、邮箱等不属于任何平台的网站）。"""
-
-    category = models.CharField(max_length=50, verbose_name="模块")
-    name = models.CharField(max_length=100, verbose_name="名称")
-    url = models.URLField(max_length=500, verbose_name="网址")
-    note = models.CharField(max_length=300, blank=True, verbose_name="备注")
-    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-
-    def __str__(self) -> str:
-        return self.name
-
-
-class ToolboxFormat(models.Model):
-    """薪火工具箱 · 账号格式（如 账号----密码----辅助邮箱）。"""
-
-    category = models.CharField(max_length=50, verbose_name="模块")
-    name = models.CharField(max_length=100, verbose_name="名称")
-    format = models.CharField(max_length=300, verbose_name="格式")
-    example = models.CharField(max_length=500, blank=True, verbose_name="示例")
-    note = models.CharField(max_length=300, blank=True, verbose_name="备注")
-    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-
-    def __str__(self) -> str:
-        return self.name
-
-
-class ToolboxChannel(models.Model):
-    """薪火工具箱 · 渠道（公司的进货/合作渠道，带登录账号密码）。"""
-
-    name = models.CharField(max_length=100, verbose_name="名称")
-    url = models.URLField(max_length=500, blank=True, verbose_name="网址")
-    account = models.CharField(max_length=200, blank=True, verbose_name="账号")
-    password = models.CharField(max_length=500, blank=True, verbose_name="密码")
-    note = models.CharField(max_length=500, blank=True, verbose_name="备注")
-    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
-
-    class Meta:
-        ordering = ["sort_order", "id"]
-
-    def __str__(self) -> str:
-        return self.name
-
-
 class ToolboxCardPlatform(models.Model):
-    """薪火工具箱 · 虚拟卡平台（原「平台账号密码」页的内容迁到这里）。"""
+    """虚拟卡平台（职员端左侧导航「虚拟卡平台」）。
 
+    原「薪火工具箱」的工具网址也并到了这里：按 category（模块）分组，网址类的条目账号密码留空。
+    """
+
+    category = models.CharField(max_length=50, blank=True, default="", verbose_name="模块")
     name = models.CharField(max_length=100, verbose_name="名称")
     url = models.URLField(max_length=500, blank=True, verbose_name="网址")
     account = models.CharField(max_length=200, blank=True, verbose_name="账号")
@@ -906,7 +860,6 @@ class SubscriptionReminderWecomDailyDigest(models.Model):
         return f"{self.user_id} · {self.digest_date}"
 
 
-from .supplier_models import SupplierProduct, SupplierShop  # noqa: E402,F401
 from .ledger_models import (  # noqa: E402,F401
     LedgerBusiness,
     LedgerBusinessOption,
@@ -984,7 +937,7 @@ class WechatBotRecord(models.Model):
 
 
 class KnowledgeEntry(models.Model):
-    """教程+话术（知识库）：按平台分，平台里分「问答 / 教程 / 快捷语」。
+    """教程+话术（知识库）：按平台分，平台里分「问答 / 教程 / 快捷语 / 账号格式」。
 
     和「业务+价格」分开：价格页只管价格和注意事项，这里管售前售后要发给客户的内容。
     platform 为空 = 通用（不属于某个平台）。
@@ -993,10 +946,12 @@ class KnowledgeEntry(models.Model):
     KIND_FAQ = "faq"
     KIND_TUTORIAL = "tutorial"
     KIND_PHRASE = "phrase"
+    KIND_FORMAT = "format"
     KIND_CHOICES = (
         (KIND_FAQ, "问答"),
         (KIND_TUTORIAL, "教程"),
         (KIND_PHRASE, "快捷语"),
+        (KIND_FORMAT, "账号格式"),
     )
 
     platform = models.ForeignKey(
@@ -1005,9 +960,14 @@ class KnowledgeEntry(models.Model):
     )
     kind = models.CharField(max_length=16, choices=KIND_CHOICES, db_index=True, verbose_name="类型")
     title = models.CharField(max_length=300, verbose_name="标题",
-                             help_text="问答：客户的问题；教程：教程名称；快捷语：给同事看的简短标题")
+                             help_text="问答：客户的问题；教程：教程名称；快捷语：给同事看的简短标题；账号格式：格式名称")
     content = models.TextField(blank=True, default="", verbose_name="内容",
-                               help_text="问答：答案；快捷语：发给客户的话；教程：说明（什么时候发，可留空）")
+                               help_text="问答：答案；快捷语：发给客户的话；教程：说明（什么时候发，可留空）；"
+                                         "账号格式：格式本身，如 账号----密码----辅助邮箱")
+    example = models.CharField(max_length=500, blank=True, default="", verbose_name="示例",
+                               help_text="只有账号格式用：一条按格式填好的示例")
+    note = models.CharField(max_length=300, blank=True, default="", verbose_name="备注",
+                            help_text="只有账号格式用：给同事看的说明")
     url = models.URLField(max_length=1000, blank=True, default="", verbose_name="链接")
     tutorials = models.JSONField(default=list, blank=True, verbose_name="附带教程",
                                  help_text="问答 / 快捷语带上的教程（本表里 kind=tutorial 的 id 列表），复制时自动加在后面")
