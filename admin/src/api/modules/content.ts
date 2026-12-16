@@ -6,10 +6,7 @@ export type ContentKey =
   | 'shared-apple-id-pages'
   | 'pict-cart-pages'
   | 'fanbox-stats-pages'
-  | 'toolbox-sites'
-  | 'toolbox-formats'
-  | 'toolbox-channels'
-  | 'toolbox-card-platforms'
+  | 'card-platforms'
 
 export interface ContentRow {
   id: number

@@ -101,6 +101,12 @@ a{color:var(--g)}
 .k-faq{background:var(--g-soft);color:var(--g-ink)}
 .k-tutorial{background:var(--blue-soft);color:var(--blue)}
 .k-phrase{background:var(--gold-soft);color:var(--gold-ink)}
+.k-format{background:var(--soft);color:var(--ink2);border:1px solid var(--line2)}
+.it.fmt{border-left:4px solid #8E6BB8}
+.fmtline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:var(--soft);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere;cursor:pointer}
+.fmtline b{color:var(--g);font-weight:700}
+.fmtline .sp{color:var(--faint)}
+.it .ex{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .ptag{font-size:12px;border-radius:5px;padding:1px 7px;background:var(--soft);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
 mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
@@ -206,8 +212,8 @@ function byLetter(a, b){
 
 // ================= 状态 =================
 // 这一页只能看和复制；新增、编辑、删除在管理后台「教程+话术」（/admin/knowledge）
-var KINDS=[['faq','问答'],['tutorial','教程'],['phrase','快捷语']];
-var KLABEL={faq:'问答', tutorial:'教程', phrase:'快捷语'};
+var KINDS=[['faq','问答'],['tutorial','教程'],['phrase','快捷语'],['format','账号格式']];
+var KLABEL={faq:'问答', tutorial:'教程', phrase:'快捷语', format:'账号格式'};
 var S={platforms:[], entries:[], canEdit:false, canDelete:false, pid:null, kind:'faq', pq:'', q:''};
 var PMAP={};
 function pname(id){ return id==null ? '通用' : (PMAP[id]?PMAP[id].name:'（已删除的平台）'); }
@@ -217,6 +223,7 @@ function byId(id){ return S.entries.filter(function(x){ return x.id===id; })[0];
 function attOf(e){ return (e.tutorials||[]).map(byId).filter(function(t){ return t && t.kind==='tutorial'; }); }
 function textOf(e){
   if (e.kind==='tutorial') return e.title+'\n🔗 '+e.url;
+  if (e.kind==='format') return (e.content||'').trim();
   var s=(e.content||'').trim(), a=attOf(e);
   if (a.length) s+='\n\n'+a.map(function(t){ return t.title+'\n🔗 '+t.url; }).join('\n');
   return s;
@@ -226,7 +233,7 @@ var OPEN={};
 
 // 地址栏：#/p/平台ID（0=通用）/类型
 function readHash(){
-  var m=(location.hash||'').match(/#\/p\/(\d+)(?:\/(faq|tutorial|phrase))?/);
+  var m=(location.hash||'').match(/#\/p\/(\d+)(?:\/(faq|tutorial|phrase|format))?/);
   if (m){ var id=+m[1]; S.pid = id===0 ? null : id; if (m[2]) S.kind=m[2]; return true; }
   return false;
 }
@@ -263,6 +270,17 @@ function itemHtml(e, opt){
       + (e.content?'<div class="desc">'+hl(e.content)+'</div>':'')
       + '<div class="url" title="'+esc(e.url)+'">🔗 '+esc(shortUrl(e.url))+'</div>'
       + '<div class="ft"><span class="spacer"></span><button class="btn sm primary" data-copy="'+e.id+'">复制</button></div></div>';
+  }
+  if (e.kind==='format'){
+    // 账号格式：格式按 ---- 分段高亮，点一下复制
+    var parts=String(e.content||'').split(/(-{3,})/).map(function(x){ return /^-{3,}$/.test(x) ? '<span class="sp">'+esc(x)+'</span>' : '<b>'+hl(x)+'</b>'; }).join('');
+    return '<div class="card it fmt"><div class="hd">'+kp+'<div class="q">🧾 '+hl(e.title)+'</div>'+where+'</div>'
+      + '<div class="fmtline" data-copy="'+e.id+'" title="点一下复制格式">'+parts+'</div>'
+      + (e.example?'<div class="ex">例：'+hl(e.example)+'</div>':'')
+      + (e.note?'<div class="desc">'+hl(e.note)+'</div>':'')
+      + '<div class="ft"><span class="meta">'+esc(meta)+'</span><span class="spacer"></span>'
+      + (e.example?'<button class="btn sm" data-copyex="'+e.id+'">复制示例</button>':'')
+      + '<button class="btn sm primary" data-copy="'+e.id+'">复制格式</button></div></div>';
   }
   var body='<div class="body">'+(q?highlight(e.content,q):linkify(e.content))+'</div>';
   var att=attOf(e), atth = att.length ? '<div class="att"><span class="lb">附带教程</span>'+att.map(function(t){ return '<a href="'+esc(t.url)+'" target="_blank" rel="noopener" title="'+esc(t.url)+'">📄 '+esc(t.title)+'</a>'; }).join('')+'</div>' : '';
@@ -303,7 +321,7 @@ function highlight(t,q){
 function searchView(){
   var ts=terms(S.q), res=[];
   S.entries.forEach(function(e){
-    var hay=norm(e.title+' '+e.content+' '+e.url+' '+pname(e.platform_id)), titleHay=norm(e.title+' '+pname(e.platform_id));
+    var hay=norm(e.title+' '+e.content+' '+e.url+' '+(e.example||'')+' '+(e.note||'')+' '+pname(e.platform_id)), titleHay=norm(e.title+' '+pname(e.platform_id));
     if (!ts.every(function(t){ return hay.indexOf(t)>=0; })) return;
     var sc=ts.reduce(function(a,t){ return a+(titleHay.indexOf(t)>=0?3:1); },0);
     res.push({e:e, s:sc});
@@ -316,11 +334,12 @@ function searchView(){
 
 // ================= 事件 =================
 document.addEventListener('click', function(ev){
-  var t=ev.target.closest('button'); if (!t || t.disabled) return; var d=t.dataset;
+  var t=ev.target.closest('button,.fmtline'); if (!t || t.disabled) return; var d=t.dataset;
   if (d.pid!==undefined){ S.pid = d.pid==='' ? null : +d.pid; if (S.q){ S.q=''; $('q').value=''; } writeHash(); render(); window.scrollTo({top:0}); }
   else if (d.kind){ S.kind=d.kind; writeHash(); render(); }
   else if (d.copy){ var e=S.entries.filter(function(x){ return x.id===+d.copy; })[0]; if (e) copy(textOf(e)); }
   else if (d.copyall){ var list=entriesOf(S.pid,'tutorial'); copy(pname(S.pid)+' 相关教程：\n'+list.map(function(e,i){ return (i+1)+'. '+textOf(e); }).join('\n'), '已复制 '+list.length+' 篇教程'); }
+  else if (d.copyex){ var fe=byId(+d.copyex); if (fe && fe.example) copy(fe.example, '已复制示例'); }
   else if (d.more){ OPEN[+d.more]=!OPEN[+d.more]; render(); }
   else if (t.id==='qx'){ S.q=''; $('q').value=''; render(); $('q').focus(); }
 });
@@ -341,7 +360,7 @@ call('/knowledge/').then(function(d){
     else { var first=S.platforms.filter(function(p){ return countOf(p.id); })[0]; S.pid = first?first.id:null; }
   }
   if (S.pid!=null && !PMAP[S.pid]) S.pid=null;
-  // 打开的类型没有内容时，换到这个平台第一个有内容的类型（问答 → 教程 → 快捷语）
+  // 打开的类型没有内容时，换到这个平台第一个有内容的类型（问答 → 教程 → 快捷语 → 账号格式）
   if (!entriesOf(S.pid, S.kind).length){ var hit=KINDS.filter(function(k){ return entriesOf(S.pid,k[0]).length; })[0]; if (hit) S.kind=hit[0]; }
   writeHash(); render();
 }).catch(function(err){

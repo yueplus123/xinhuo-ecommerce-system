@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 教程+话术管理：按平台分，平台里分「问答 / 教程 / 快捷语」。
+// 教程+话术管理：按平台分，平台里分「问答 / 教程 / 快捷语 / 账号格式」。
 // 职员端「教程+话术」页面只能看和复制，新增 / 编辑 / 删除都在这里做。
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
@@ -34,7 +34,8 @@ defineOptions({ name: 'KnowledgeManager' })
 const KINDS: Array<{ value: KnowledgeKind; label: string }> = [
   { value: 'faq', label: '问答' },
   { value: 'tutorial', label: '教程' },
-  { value: 'phrase', label: '快捷语' }
+  { value: 'phrase', label: '快捷语' },
+  { value: 'format', label: '账号格式' }
 ]
 const GENERAL = 0 // 「通用」在下拉框里用 0 表示，提交时转成 null
 const ALL = -1
@@ -90,7 +91,7 @@ function countOf(pid: number | null) {
   return entries.value.filter((e) => e.platform_id === pid).length
 }
 const kindCount = computed(() => {
-  const c: Record<string, number> = { faq: 0, tutorial: 0, phrase: 0 }
+  const c: Record<string, number> = { faq: 0, tutorial: 0, phrase: 0, format: 0 }
   for (const e of entries.value) if (platformOk(e)) c[e.kind]++
   return c
 })
@@ -103,7 +104,7 @@ const rows = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   return entries.value
     .filter((e) => e.kind === kind.value && platformOk(e))
-    .filter((e) => !kw || (e.title + ' ' + e.content + ' ' + e.url).toLowerCase().includes(kw))
+    .filter((e) => !kw || [e.title, e.content, e.url, e.example, e.note].join(' ').toLowerCase().includes(kw))
     .slice()
     .sort((a, b) => {
       if (a.platform_id !== b.platform_id) {
@@ -156,15 +157,24 @@ const form = reactive({
   title: '',
   content: '',
   url: '',
+  example: '',
+  note: '',
   tutorials: [] as number[]
 })
-const titleLabel = computed(() => (form.kind === 'faq' ? '客户的问题' : form.kind === 'tutorial' ? '教程名称' : '标题'))
-const contentLabel = computed(() =>
-  form.kind === 'faq' ? '答案' : form.kind === 'tutorial' ? '说明' : '快捷语内容'
+const titleLabel = computed(() =>
+  ({ faq: '客户的问题', tutorial: '教程名称', phrase: '标题', format: '格式名称' })[form.kind]
 )
-const contentHint = computed(() =>
-  form.kind === 'tutorial' ? '给同事看：什么时候发这篇（可不填）' : '复制给客户的内容；附带的教程会自动加在后面'
+const contentLabel = computed(() => ({ faq: '答案', tutorial: '说明', phrase: '快捷语内容', format: '格式' })[form.kind])
+const contentHint = computed(
+  () =>
+    ({
+      faq: '复制给客户的内容；附带的教程会自动加在后面',
+      tutorial: '给同事看：什么时候发这篇（可不填）',
+      phrase: '复制给客户的内容；附带的教程会自动加在后面',
+      format: '用 ---- 分隔各段，如 账号----密码----辅助邮箱'
+    })[form.kind]
 )
+const hasTutorials = computed(() => form.kind === 'faq' || form.kind === 'phrase')
 const tutorialOptions = computed(() => {
   const pid = form.platform === GENERAL ? null : form.platform
   return entries.value
@@ -183,6 +193,8 @@ function openDialog(row?: KnowledgeEntry) {
   form.title = row ? row.title : ''
   form.content = row ? row.content : ''
   form.url = row ? row.url : ''
+  form.example = row ? row.example || '' : ''
+  form.note = row ? row.note || '' : ''
   form.tutorials = row ? (row.tutorials || []).slice() : []
   dialogOpen.value = true
 }
@@ -194,7 +206,9 @@ async function submit() {
     title: form.title.trim(),
     content: form.content,
     url: form.kind === 'tutorial' ? form.url.trim() : '',
-    tutorials: form.kind === 'tutorial' ? [] : form.tutorials.slice()
+    example: form.kind === 'format' ? form.example.trim() : '',
+    note: form.kind === 'format' ? form.note.trim() : '',
+    tutorials: hasTutorials.value ? form.tutorials.slice() : []
   }
   saving.value = true
   try {
@@ -255,7 +269,7 @@ async function remove(row: KnowledgeEntry) {
       <ElTableColumn label="平台" width="130">
         <template #default="{ row }"><span class="kb-plat">{{ pname(row.platform_id) }}</span></template>
       </ElTableColumn>
-      <ElTableColumn :label="kind === 'faq' ? '问题' : kind === 'tutorial' ? '教程名称' : '标题'" min-width="200">
+      <ElTableColumn :label="{ faq: '问题', tutorial: '教程名称', phrase: '标题', format: '格式名称' }[kind]" min-width="200">
         <template #default="{ row }"><b>{{ row.title }}</b></template>
       </ElTableColumn>
       <ElTableColumn v-if="kind === 'tutorial'" label="链接" min-width="220">
@@ -263,10 +277,20 @@ async function remove(row: KnowledgeEntry) {
           <a :href="row.url" target="_blank" rel="noopener" class="kb-url">{{ row.url }}</a>
         </template>
       </ElTableColumn>
-      <ElTableColumn :label="kind === 'faq' ? '答案' : kind === 'tutorial' ? '说明' : '内容'" min-width="280">
-        <template #default="{ row }"><div class="kb-text">{{ row.content || '—' }}</div></template>
+      <ElTableColumn :label="{ faq: '答案', tutorial: '说明', phrase: '内容', format: '格式' }[kind]" min-width="280">
+        <template #default="{ row }">
+          <div class="kb-text" :class="{ 'kb-mono': kind === 'format' }">{{ row.content || '—' }}</div>
+        </template>
       </ElTableColumn>
-      <ElTableColumn v-if="kind !== 'tutorial'" label="附带教程" min-width="200">
+      <template v-if="kind === 'format'">
+        <ElTableColumn label="示例" min-width="200">
+          <template #default="{ row }"><div class="kb-text kb-mono">{{ row.example || '—' }}</div></template>
+        </ElTableColumn>
+        <ElTableColumn label="备注" min-width="160">
+          <template #default="{ row }"><div class="kb-text">{{ row.note || '—' }}</div></template>
+        </ElTableColumn>
+      </template>
+      <ElTableColumn v-else-if="kind !== 'tutorial'" label="附带教程" min-width="200">
         <template #default="{ row }">
           <ElTag v-for="t in attOf(row)" :key="t.id" size="small" class="kb-tag">{{ t.title }}</ElTag>
           <span v-if="!attOf(row).length" class="kb-muted">—</span>
@@ -309,9 +333,23 @@ async function remove(row: KnowledgeEntry) {
           <ElInput v-model="form.url" placeholder="https://" />
         </ElFormItem>
         <ElFormItem :label="contentLabel" :required="form.kind !== 'tutorial'">
-          <ElInput v-model="form.content" type="textarea" :rows="form.kind === 'tutorial' ? 2 : 7" :placeholder="contentHint" />
+          <ElInput
+            v-if="form.kind === 'format'"
+            v-model="form.content"
+            maxlength="20000"
+            :placeholder="contentHint"
+          />
+          <ElInput v-else v-model="form.content" type="textarea" :rows="form.kind === 'tutorial' ? 2 : 7" :placeholder="contentHint" />
         </ElFormItem>
-        <ElFormItem v-if="form.kind !== 'tutorial'" label="附带教程">
+        <template v-if="form.kind === 'format'">
+          <ElFormItem label="示例">
+            <ElInput v-model="form.example" maxlength="500" placeholder="按格式填好的一条示例（可不填）" />
+          </ElFormItem>
+          <ElFormItem label="备注">
+            <ElInput v-model="form.note" maxlength="300" placeholder="给同事看的说明（可不填）" />
+          </ElFormItem>
+        </template>
+        <ElFormItem v-if="hasTutorials" label="附带教程">
           <ElSelect v-model="form.tutorials" multiple filterable placeholder="复制时自动加在后面（选这个平台和通用的教程）" style="width: 100%">
             <ElOption v-for="o in tutorialOptions" :key="o.id" :value="o.id" :label="o.label" />
           </ElSelect>
@@ -353,6 +391,9 @@ async function remove(row: KnowledgeEntry) {
 }
 .kb-tag {
   margin: 2px 4px 2px 0;
+}
+.kb-mono {
+  font-family: Menlo, Consolas, monospace;
 }
 .kb-muted {
   color: var(--el-text-color-secondary);
