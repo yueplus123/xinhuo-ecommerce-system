@@ -63,14 +63,15 @@ a{color:var(--tb)}
 .side .lt{font-size:11px;font-weight:700;color:var(--faint);padding:8px 10px 2px}
 
 /* 右侧列表 */
-#list{height:100%;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overscroll-behavior:contain}
+#list{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overscroll-behavior:contain}
 .empty{height:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:var(--faint);text-align:center;padding:30px}
 
 /* 平台卡片 > 业务块 > 档位行 */
-.pcard{border:1px solid var(--line);border-radius:14px;overflow:clip;margin-bottom:16px;background:var(--card)}
+.pcard{border:1px solid var(--line);border-radius:14px;margin-bottom:16px;background:var(--card)}
 .pcard:last-child{margin-bottom:0}
-.ph{position:sticky;top:-12px;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 16px;background:var(--head);color:var(--head-ink);transition:box-shadow .2s}
-.ph.stuck{box-shadow:0 6px 14px rgba(30,57,50,.25)}
+.ph{position:-webkit-sticky;position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 16px;background:var(--head);color:var(--head-ink);border-radius:13px 13px 0 0;transition:box-shadow .2s,border-radius .2s}
+.ph.stuck{box-shadow:0 6px 14px rgba(30,57,50,.25);border-radius:0}
+.pbar{display:none}
 .ph .pn{font-weight:800;font-size:17px}
 .ph .url{font-size:12px;color:var(--head-sub);font-family:ui-monospace,Consolas,monospace;text-decoration:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph .cnt{font-size:12px;color:#C9D8D1}
@@ -87,6 +88,7 @@ a{color:var(--tb)}
 .pnote.w{background:var(--warn-bg);color:var(--warn-ink)}
 .bgrp{border-left:4px solid var(--tb);border-top:6px solid var(--bg)}
 .bgrp:first-of-type{border-top:none}
+.bgrp:last-child{border-bottom-left-radius:13px;border-bottom-right-radius:13px;overflow:hidden}
 .bgrp.off{border-left-color:#C9C9C9}
 .row{display:grid;grid-template-columns:200px 1fr minmax(110px,auto) 100px;align-items:center;cursor:pointer;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:none}
@@ -187,11 +189,13 @@ textarea.copybuf{position:fixed;left:-9999px;top:0}
   .seg{width:100%;overflow-x:auto}.seg button{flex:1;padding:0 6px}
   .tbtn{display:none}
   #list{padding:8px;border-radius:10px}
-  .ph{top:-8px;padding:10px 12px;gap:6px}
-  .ph .ga{margin-left:0;width:100%}
-  .ph.stuck .ga,.ph.stuck .url,.ph.stuck .cnt{display:none}
-  .ph.stuck{padding:8px 12px}
-  .ph .cb{max-width:60vw;font-size:12px}
+  .ph{top:0;padding:10px 12px;gap:6px;flex-wrap:nowrap}
+  .ph .pn{white-space:nowrap;flex-shrink:0}
+  .ph .ga,.ph .url,.ph .cnt{display:none}
+  .ph .cb{max-width:none;min-width:0;flex:1;font-size:13px}
+  .pbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
+  .pbar .lnk{border:1px solid var(--line2);background:var(--card);color:var(--ink2);font-size:12px;cursor:pointer;padding:4px 9px;border-radius:6px}
+  .pbar .lnk:active{border-color:var(--tb);color:var(--tb)}
   .row{grid-template-columns:1fr auto;grid-template-areas:'biz pr' 'sku pr';padding:8px 0}
   .row>div{padding:2px 12px}
   .row .biz{grid-area:biz}.row .sku{grid-area:sku;font-size:13px}
@@ -361,14 +365,14 @@ var W_NO=/(不(?:另外|再|提供|予|给|做)?(?:质保|保修|保|包换|包�
 function wtyLines(note){ return String(note||'').split(/[；;\n]+/).map(function(t){ return t.trim().replace(/[。.]$/,''); }).filter(Boolean); }
 function wtyCard(s){
   var w=(s.warranty||'').trim();
-  if (!w) return '<div class="wty empty"><div class="wh"><span class="wk">质保条件：</span><span class="wv">未填写</span></div></div>';
+  if (!w) return '<div class="wty empty"><div class="wh"><span class="wv">未填写</span></div></div>';
   var none = w==='不质保';
   var items = wtyLines(s.warranty_note).map(function(t){
     var kind = W_NO.test(t) ? 'no' : (W_OK.test(t) ? 'ok' : 'tx');
     var h = esc(t).replace(kind==='no'?W_NO:W_OK, function(m){ return '<b class="'+(kind==='no'?'no':'ok')+'">'+m+'</b>'; });
     return '<li class="'+kind+'"><span class="m">'+(kind==='ok'?'✓':kind==='no'?'✕':'•')+'</span><span>'+h+'</span></li>';
   }).join('');
-  return '<div class="wty'+(none?' none':'')+'"><div class="wh"><span class="wk">质保条件：</span><span class="wv">'+(none?'':SHIELD)+esc(w)+'</span></div>'+(items?'<ul>'+items+'</ul>':'')+'</div>';
+  return '<div class="wty'+(none?' none':'')+'"><div class="wh"><span class="wv">'+(none?'':SHIELD)+esc(w)+'</span></div>'+(items?'<ul>'+items+'</ul>':'')+'</div>';
 }
 
 // ---------- 复制 ----------
@@ -446,12 +450,14 @@ function render(){
     if (!rows) return;
     vis.push(pi);
     var note = p.status==='off_sale' || p.note;
+    var acts = (p.url?'<button class="lnk" data-cp="url" data-pi="'+pi+'">复制官网</button>':'')+'<button class="lnk" data-cp="ways" data-pi="'+pi+'">复制方式给客户</button><button class="lnk" data-cp="prices" data-pi="'+pi+'">复制价格表</button>';
     html += '<div class="pcard'+(p.status==='off_sale'?' offp':'')+'" id="P-'+p.id+'" data-pi="'+pi+'">'
       + '<div class="ph"><span class="pn">'+hl(p.name)+'</span>'
       + (p.status==='off_sale'?'<span class="tag off">禁售</span>':p.status==='pending_test'?'<span class="tag pt">待测试</span>':'')
       + (p.url?'<a class="url" href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(p.url.replace(/^https?:\/\//,'').replace(/\/$/,''))+'</a>':'')
       + '<span class="cnt">'+p.businesses.length+' 个业务</span><span class="cb"></span>'
-      + '<span class="ga">'+(p.url?'<button class="lnk" data-cp="url" data-pi="'+pi+'">复制官网</button>':'')+'<button class="lnk" data-cp="ways" data-pi="'+pi+'">复制方式给客户</button><button class="lnk" data-cp="prices" data-pi="'+pi+'">复制价格表</button></span></div>'
+      + '<span class="ga">'+acts+'</span></div>'
+      + '<div class="pbar">'+acts+'</div>'
       + (note?'<div class="pnote'+(p.status==='off_sale'||WARN.test(p.note||'')?' w':'')+'">'+(p.status==='off_sale'?'平台禁售。':'')+(p.note?'备注：'+linkify(p.note):'')+'</div>':'')
       + rows + '</div>';
   });
@@ -484,20 +490,22 @@ function renderNav(vis){
 // ---------- 跳转 / 吸顶 / 当前平台 ----------
 var forced=null, ft=0;
 function remember(pi){ var id=DATA[pi].id; recent=[id].concat(recent.filter(function(x){ return x!==id; })).slice(0,5); try{ localStorage.setItem('xh_lib_recent', JSON.stringify(recent)); }catch(e){} }
-function scrollToEl(el, smooth){ var bx=$('list'); bx.scrollTo({top:el.getBoundingClientRect().top-bx.getBoundingClientRect().top+bx.scrollTop-12, behavior:smooth?'smooth':'auto'}); }
+function scrollToEl(el, smooth){ var bx=$('list'); bx.scrollTo({top:el.getBoundingClientRect().top-bx.getBoundingClientRect().top+bx.scrollTop, behavior:smooth?'smooth':'auto'}); }
 function jump(pi, smooth){
   var el=document.querySelector('.pcard[data-pi="'+pi+'"]'); if (!el) return;
   forced=el.id; ft=Date.now(); scrollToEl(el, smooth!==false); remember(pi); closeSheet();
   try{ history.replaceState(null,'','#/p/'+DATA[pi].id); }catch(e){}
 }
+var spyRaf=0;
 function spy(){
-  var bx=$('list'), top=bx.getBoundingClientRect().top+1, cur=null;
+  spyRaf=0;
+  var bx=$('list'), top=bx.getBoundingClientRect().top, cur=null;
   document.querySelectorAll('.pcard').forEach(function(c){
     var g=c.querySelector('.ph'), gr=g.getBoundingClientRect(), cr=c.getBoundingClientRect();
     if (cr.top < top + bx.clientHeight*0.3) cur=c.id;
-    var stuck = cr.top < top-1 && cr.bottom > gr.bottom+20;
+    var stuck = cr.top <= top + 1 && cr.bottom > gr.bottom + 4;
     g.classList.toggle('stuck', stuck);
-    if (stuck){ var nm=''; c.querySelectorAll('.bgrp').forEach(function(b){ if (b.getBoundingClientRect().top < gr.bottom+4) nm=b.getAttribute('data-bn'); }); g.querySelector('.cb').textContent=nm; }
+    if (stuck){ var nm=''; c.querySelectorAll('.bgrp').forEach(function(b){ if (b.getBoundingClientRect().top <= gr.bottom + 6) nm=b.getAttribute('data-bn'); }); g.querySelector('.cb').textContent=nm; }
   });
   if (forced && (Date.now()-ft<1500 || bx.scrollTop+bx.clientHeight>=bx.scrollHeight-4)) cur=forced;
   var al=null;
@@ -505,7 +513,7 @@ function spy(){
   if (al){ var sd=$('side'), r=al.offsetTop; if (r<sd.scrollTop+30||r>sd.scrollTop+sd.clientHeight-40) sd.scrollTop=r-sd.clientHeight/2; }
   $('totop').classList.toggle('show', bx.scrollTop>600);
 }
-$('list').addEventListener('scroll', function(){ requestAnimationFrame(spy); }, {passive:true});
+$('list').addEventListener('scroll', function(){ if (!spyRaf) spyRaf=requestAnimationFrame(spy); }, {passive:true});
 window.addEventListener('resize', spy);
 
 // 展开 / 收起：原地切换，同一个平台里可以同时展开多行；收起上面的行时保持当前行不跳

@@ -42,7 +42,16 @@ const src = computed(() => {
 <style scoped>
 .catalog-library {
   height: calc(100vh - 120px);
+  height: calc(100dvh - 120px);
   min-height: 560px;
+}
+
+@media (max-width: 768px) {
+  .catalog-library {
+    height: calc(100vh - 88px);
+    height: calc(100dvh - 88px);
+    min-height: 0;
+  }
 }
 .catalog-library__frame {
   display: block;
