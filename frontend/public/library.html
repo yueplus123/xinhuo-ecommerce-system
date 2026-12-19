@@ -318,7 +318,6 @@ function onSale(b){ return b.skus.filter(function(s){ return s.status!=='off_sal
 function bizOff(b){ return b.status==='off_sale' || !onSale(b).length; }
 function bizPrices(b){ var a=[]; onSale(b).forEach(function(s){ a=a.concat(skuPrices(s)); }); return a; }
 function isUsd(s){ return s.price_type==='usd_proxy'; }
-function noteExtra(s){ return s.note && s.note.trim()!==(s.price_notice||'').trim() ? s.note : ''; }
 var WARN = /风险|付不了|失败/;
 
 // ---------- 状态 ----------
@@ -329,7 +328,7 @@ var recent = []; try { recent = JSON.parse(localStorage.getItem('xh_lib_recent')
 var SYN=[['美区','美国区','美国'],['港区','香港区','香港'],['日区','日本区','日本'],['韩区','韩国区','韩国','韩服'],['苹果','apple','ios','icloud'],['id','账号','apple id','苹果id'],['小火箭','shadowrocket'],['谷歌','google','gmail'],['gpt','chatgpt','openai'],['tg','telegram','飞机','电报'],['推特','twitter','x'],['ins','instagram'],['油管','youtube'],['奈飞','netflix']];
 function expand(w){ for (var i=0;i<SYN.length;i++) if (SYN[i].indexOf(w)>=0) return SYN[i]; return [w]; }
 function words(){ return lc(st.q).split(/\s+/).filter(Boolean); }
-function skuText(p,b,s){ return lc([p.name,p.note,p.tags.join(' '),b.name,s.name,s.note,s.price_notice,s.precaution,s.channels.join(' ')].join(' ')); }
+function skuText(p,b,s){ return lc([p.name,p.note,p.tags.join(' '),b.name,s.name,s.price_notice,s.precaution,s.channels.join(' ')].join(' ')); }
 function skuOk(p,b,s,ws){
   if (st.fs && s.status!==st.fs && !(st.fs==='off_sale' && (p.status==='off_sale'||b.status==='off_sale'))) return false;
   if (!ws.length) return true;
@@ -410,8 +409,6 @@ function rowDetail(p,b,s,key){
   if (tt) h+='<div class="blk"><span class="k">价格表</span>'+tt+'</div>';
   if (s.price_notice && (s.price_notice.length>26 || skuPrices(s).length)) h+='<div class="blk"><span class="k">价格说明</span><div class="txt">'+linkify(s.price_notice)+'</div></div>';
   h+='<div class="blk"><span class="k">收款渠道</span>'+(s.channels.length?'<div class="chan">'+s.channels.map(function(c){ return '<span>'+esc(c)+'</span>'; }).join('')+'</div>':'<span class="faint">未设置</span>')+'</div>';
-  if (noteExtra(s)) h+='<div class="blk"><span class="k">备注</span><div class="txt">'+linkify(noteExtra(s))+'</div></div>';
-  if (s.extend_config) h+='<div class="blk"><span class="k">扩展配置</span><div class="txt">'+linkify(s.extend_config)+'</div></div>';
   h+='<div class="blk"><span class="k">图片（主图 + 会员截图）</span><div class="shots"><div class="main">'+esc(b.name)+'</div>'
     + s.image_urls.map(function(u){ return '<button data-img="'+esc(imgUrl(u))+'" aria-label="查看截图"><img alt="" loading="lazy" src="'+esc(imgUrl(u))+'"></button>'; }).join('')+'</div></div>';
   h+='<div class="acts"><button class="y" data-kb="'+p.id+'">看教程+话术</button><button class="g" data-copy="q" data-k="'+key+'">复制报价（含注意事项）</button></div>';
