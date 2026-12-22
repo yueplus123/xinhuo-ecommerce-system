@@ -38,7 +38,7 @@ const channelFields: ContentField[] = [
   { prop: 'note', label: '备注', type: 'textarea', placeholder: '选填' }
 ]
 
-const active = ref<'sites' | 'formats' | 'channels' | 'cards'>('sites')
+const active = ref<'sites' | 'formats' | 'cards'>('sites')
 </script>
 
 <template>
@@ -60,15 +60,6 @@ const active = ref<'sites' | 'formats' | 'channels' | 'cards'>('sites')
           noun="格式"
           :fields="formatFields"
           hint="职员端「薪火工具箱 → 账号格式」按模块分组显示；格式里用 ---- 分隔各字段"
-        />
-      </ElTabPane>
-      <ElTabPane label="渠道" name="channels" lazy>
-        <ContentCrud
-          v-if="active === 'channels'"
-          content-key="toolbox-channels"
-          noun="渠道"
-          :fields="channelFields"
-          hint="职员端「薪火工具箱 → 渠道」显示，职员可见可复制；密码在本列表中打码，编辑时可见"
         />
       </ElTabPane>
       <ElTabPane label="虚拟卡平台" name="cards" lazy>

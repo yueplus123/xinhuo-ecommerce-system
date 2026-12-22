@@ -8,7 +8,6 @@ export type ContentKey =
   | 'fanbox-stats-pages'
   | 'toolbox-sites'
   | 'toolbox-formats'
-  | 'toolbox-channels'
   | 'toolbox-card-platforms'
 
 export interface ContentRow {
