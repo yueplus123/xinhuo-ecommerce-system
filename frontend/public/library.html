@@ -91,7 +91,7 @@ a{color:var(--tb)}
 .bgrp:first-of-type{border-top:none}
 .bgrp:last-child{border-bottom-left-radius:13px;border-bottom-right-radius:13px;overflow:hidden}
 .bgrp.off{border-left-color:#C9C9C9}
-.row{display:grid;grid-template-columns:200px 1fr minmax(110px,auto) 100px;align-items:center;cursor:pointer;border-bottom:1px dashed var(--line)}
+.row{display:grid;grid-template-columns:200px 1fr minmax(110px,auto);align-items:center;cursor:pointer;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:none}
 .bgrp:nth-child(odd) .row{background:var(--rowalt)}
 .row:hover{background:var(--tb-soft)!important}
@@ -417,10 +417,9 @@ function rowDetail(p,b,s,key){
   h+='<div class="blk"><span class="k">收款渠道</span>'+(s.channels.length?'<div class="chan">'+s.channels.map(function(c){ return '<span>'+esc(c)+'</span>'; }).join('')+'</div>':'<span class="faint">未设置</span>')+'</div>';
   h+='<div class="blk"><span class="k">图片（主图 + 会员截图）</span><div class="shots"><div class="main">'+esc(b.name)+'</div>'
     + s.image_urls.map(function(u){ return '<button data-img="'+esc(imgUrl(u))+'" aria-label="查看截图"><img alt="" loading="lazy" src="'+esc(imgUrl(u))+'"></button>'; }).join('')+'</div></div>';
-  h+='<div class="acts"><button class="y" data-kb="'+p.id+'">看教程+话术</button><button class="g" data-copy="q" data-k="'+key+'">复制报价（含注意事项）</button></div>';
+  h+='<div class="acts"><button class="y" data-kb="'+p.id+'">去看对应的教程</button></div>';
   h+='</div><div>';
   h+='<div class="blk"><span class="k">质保条件</span>'+wtyCard(s)+'</div>';
-  h+='<div class="blk"><span class="k">复制出去是这样</span><div class="preview">'+esc(fullQuote(p,b,s))+'</div></div>';
   var miss=[];
   if (!s.price_notice && !skuPrices(s).length && !isUsd(s) && !isRealtime(s)) miss.push('价格');
   if (!s.warranty) miss.push('质保'); if (!pre) miss.push('注意事项'); if (!s.images) miss.push('会员截图'); if (!s.channels.length) miss.push('收款渠道');
@@ -443,8 +442,7 @@ function render(){
         brows += '<div class="row'+(first?'':' cont')+(off?' off':'')+'" data-k="'+key+'" id="s-'+s.id+'">'
           + '<div class="biz">'+(first?hl(b.name):'')+'</div>'
           + '<div class="sku"><span>'+hl(s.name)+'</span>'+(s.precaution?'<span class="wn">⚠ 注意</span>':'')+(s.status!=='on_sale'?'<span class="sb">'+STATUS[s.status]+'</span>':'')+'</div>'
-          + priceCell(s)
-          + '<div class="op"><button class="cp" data-copy="q" data-k="'+key+'">复制报价</button></div></div>'
+          + priceCell(s) + '</div>'
           + '<div class="detail" data-d="'+key+'"><div class="dw"><div class="dp"></div></div></div>';
         first=false; nSku++;
       });
@@ -539,7 +537,7 @@ $('fab').classList.remove('hidden');
 
 // ---------- 其他 ----------
 function goKnowledge(pid){
-  var path='/knowledge?p='+encodeURIComponent(pid)+'&k=phrase';
+  var path='/knowledge?p='+encodeURIComponent(pid)+'&k=tutorial';
   try{ if (window.parent!==window){ window.parent.postMessage({type:'xh-navigate', path:path}, location.origin); return; } }catch(e){}
   location.href=path;
 }
