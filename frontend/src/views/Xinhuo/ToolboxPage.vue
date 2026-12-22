@@ -1,19 +1,17 @@
 <script setup lang="ts">
-// 薪火工具箱：工具网址 / 账号格式 / 虚拟卡平台（内容在管理后台「薪火工具箱」维护，所有职员可看）
+// 薪火工具箱：工具网址 / 账号格式（内容在管理后台「薪火工具箱」维护，所有职员可看）
 import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton, ElTabPane, ElTabs } from 'element-plus'
-import { getToolbox, type ToolboxChannel, type ToolboxFormat, type ToolboxSite } from '@/api/xinhuo/infoPages'
+import { getToolbox, type ToolboxFormat, type ToolboxSite } from '@/api/xinhuo/infoPages'
 
 defineOptions({ name: 'XinhuoToolbox' })
 
-type Tab = 'sites' | 'formats' | 'cards'
+type Tab = 'sites' | 'formats'
 const tab = ref<Tab>('sites')
 const q = ref('')
 const loading = ref(true)
 const sites = ref<ToolboxSite[]>([])
 const formats = ref<ToolboxFormat[]>([])
-const cards = ref<ToolboxChannel[]>([])
-const shown = ref<Record<string, boolean>>({})
 
 const PALETTE = ['#9b59b6', '#e6a23c', '#409eff', '#67c23a', '#f56c6c', '#10a37f', '#909399']
 const SEP = '----'
@@ -24,7 +22,6 @@ async function load() {
     const { data } = await getToolbox()
     sites.value = data.sites || []
     formats.value = data.formats || []
-    cards.value = data.cards || []
   } catch (e) {
     ElMessage.error((e as Error).message || '加载失败')
   } finally {
@@ -74,14 +71,12 @@ function group<T extends { category: string }>(list: T[]) {
 
 const siteGroups = computed(() => group(sites.value.filter(match)))
 const formatGroups = computed(() => group(formats.value.filter(match)))
-const accountList = computed(() => cards.value.filter(match))
 const fmtParts = (f: string) => f.split(/-{3,}/).map((x) => x.trim()).filter(Boolean)
 const placeholder = computed(
   () =>
     ({
       sites: '搜索名称 / 网址 / 备注',
-      formats: '搜索格式名称 / 字段',
-      cards: '搜索平台名称 / 账号 / 备注'
+      formats: '搜索格式名称 / 字段'
     })[tab.value]
 )
 </script>
@@ -92,7 +87,6 @@ const placeholder = computed(
       <ElTabs v-model="tab" class="tb-tabs">
         <ElTabPane label="工具网址" name="sites" />
         <ElTabPane label="账号格式" name="formats" />
-        <ElTabPane label="虚拟卡平台" name="cards" />
       </ElTabs>
       <ElInput v-model="q" clearable :placeholder="placeholder" class="tb-search" />
     </div>
@@ -122,7 +116,7 @@ const placeholder = computed(
     </template>
 
     <!-- 账号格式 -->
-    <template v-else-if="tab === 'formats'">
+    <template v-else>
       <ElEmpty v-if="!formatGroups.length" description="暂无格式（在管理后台「薪火工具箱」添加）" />
       <div v-for="g in formatGroups" :key="g.name" class="grp">
         <div class="grp-h" :style="{ borderColor: g.color }">{{ g.name }}<i>{{ g.items.length }}</i></div>
@@ -143,34 +137,6 @@ const placeholder = computed(
               <ElButton type="primary" size="small" @click="copy(f.format)">复制格式</ElButton>
               <ElButton v-if="f.example" size="small" @click="copy(f.example)">复制示例</ElButton>
             </div>
-          </div>
-        </div>
-      </div>
-    </template>
-
-    <!-- 虚拟卡平台 -->
-    <template v-else>
-      <ElEmpty
-        v-if="!accountList.length"
-        description="暂无虚拟卡平台（在管理后台「薪火工具箱」添加）"
-      />
-      <div v-else class="grid">
-        <div v-for="c in accountList" :key="c.id" class="item">
-          <div class="top">
-            <span class="ico" style="background: #e6a23c">{{ c.name.slice(0, 1) }}</span>
-            <span class="name">{{ c.name }}</span>
-          </div>
-          <div v-if="c.url" class="url" @click="open(c.url)">{{ c.url }}</div>
-          <div v-if="c.account" class="kv" @click="copy(c.account)"><span>账号</span><b>{{ c.account }}</b></div>
-          <div v-if="c.password" class="kv" @click="copy(c.password)">
-            <span>密码</span><b>{{ shown[tab + c.id] ? c.password : '••••••••' }}</b>
-            <a class="eye" @click.stop="shown[tab + c.id] = !shown[tab + c.id]">{{ shown[tab + c.id] ? '隐藏' : '显示' }}</a>
-          </div>
-          <div class="note">{{ c.note }}</div>
-          <div class="ops">
-            <ElButton v-if="c.url" type="primary" size="small" @click="open(c.url)">打开</ElButton>
-            <ElButton v-if="c.account" size="small" @click="copy(c.account)">复制账号</ElButton>
-            <ElButton v-if="c.password" size="small" @click="copy(c.password)">复制密码</ElButton>
           </div>
         </div>
       </div>
