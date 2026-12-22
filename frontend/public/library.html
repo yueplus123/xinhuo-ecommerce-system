@@ -316,8 +316,9 @@ function skuPrices(s){ var it=realItems(s); if(it.length) return it.map(function
 function rangeText(l){ if(!l.length) return ''; var lo=Math.min.apply(null,l), hi=Math.max.apply(null,l); return lo===hi?'¥'+money(lo):'¥'+money(lo)+'–'+money(hi); }
 function onSale(b){ return b.skus.filter(function(s){ return s.status!=='off_sale'; }); }
 function bizOff(b){ return b.status==='off_sale' || !onSale(b).length; }
-function bizPrices(b){ var a=[]; onSale(b).forEach(function(s){ a=a.concat(skuPrices(s)); }); return a; }
+function bizPrices(b){ var a=[]; onSale(b).forEach(function(s){ if (!isRealtime(s)) a=a.concat(skuPrices(s)); }); return a; }
 function isUsd(s){ return s.price_type==='usd_proxy'; }
+function isRealtime(s){ return s.price_type==='realtime_inquiry'; }
 var WARN = /风险|付不了|失败/;
 
 // ---------- 状态 ----------
@@ -344,6 +345,7 @@ function hl(t){
 
 // ---------- 价格显示 ----------
 function priceCell(s){
+  if (isRealtime(s)) return '<div class="pr f">实时价格 请咨询</div>';
   var pr=skuPrices(s);
   if (pr.length) return '<div class="pr">'+rangeText(pr)+'</div>';
   if (s.price_notice) return '<div class="pr f">'+esc(s.price_notice.length>26?s.price_notice.slice(0,26)+'…':s.price_notice)+'</div>';
@@ -351,6 +353,7 @@ function priceCell(s){
   return '<div class="pr n">价格未填</div>';
 }
 function tierTable(s){
+  if (isRealtime(s)) return '';
   var items=realItems(s), h='';
   if (items.length>1 || (items.length===1 && (items[0].label||items[0].notice)))
     h += '<table class="tiers"><thead><tr><th>档位</th><th>价格</th><th>说明</th></tr></thead><tbody>'+items.map(function(t){ return '<tr><td>'+(esc(t.label)||'—')+'</td><td class="p mono">¥'+money(t.rmb_amount)+'</td><td>'+(esc(t.notice)||'—')+'</td></tr>'; }).join('')+'</tbody></table>';
@@ -377,7 +380,8 @@ function wtyCard(s){
 // ---------- 复制 ----------
 function quoteText(b,s){
   var it=realItems(s), out=b.name+' · '+s.name;
-  if (it.length>1) out+='\n'+it.map(function(t){ return (t.label?t.label+'：':'')+'¥'+money(t.rmb_amount)+(t.notice?'（'+t.notice+'）':''); }).join('\n');
+  if (isRealtime(s)) out+='：实时价格 请咨询';
+  else if (it.length>1) out+='\n'+it.map(function(t){ return (t.label?t.label+'：':'')+'¥'+money(t.rmb_amount)+(t.notice?'（'+t.notice+'）':''); }).join('\n');
   else if (skuPrices(s).length) out+='：¥'+money(skuPrices(s)[0]);
   if (s.price_notice) out+='\n'+s.price_notice;
   if (isUsd(s) && USD_TIERS.length) out+='\n按美金代付收费：'+USD_TIERS.map(function(t){ return t.usd_range+' '+money(t.rate_percent)+'%'; }).join('，');
@@ -395,7 +399,7 @@ function fullQuote(p,b,s){
 }
 function waysText(p){
   var ws=p.businesses.filter(function(b){ return !bizOff(b); });
-  return p.name+' 目前有这几种方式：\n'+ws.map(function(b,i){ var r=rangeText(bizPrices(b)), o=onSale(b); return (i+1)+'. '+b.name+'（'+o.map(function(k){return k.name;}).join(' / ')+'）'+((r||(o[0]&&o[0].price_notice))?'：'+(r||o[0].price_notice):''); }).join('\n')+'\n\n你看想要哪一种，我给你详细说～';
+  return p.name+' 目前有这几种方式：\n'+ws.map(function(b,i){ var r=rangeText(bizPrices(b)), o=onSale(b), rt=o.some(isRealtime); return (i+1)+'. '+b.name+'（'+o.map(function(k){return k.name;}).join(' / ')+'）'+((r||(o[0]&&o[0].price_notice)||rt)?'：'+(r||(o[0]&&o[0].price_notice)||'实时价格 请咨询'):''); }).join('\n')+'\n\n你看想要哪一种，我给你详细说～';
 }
 function priceListText(p){ return p.name+' 价格表\n'+p.businesses.map(function(b){ return onSale(b).map(function(s){ return quoteText(b,s); }).join('\n'); }).filter(Boolean).join('\n\n'); }
 function toast(t){ var el=$('toast'); el.textContent=t; el.classList.remove('hidden'); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.add('hidden'); },1400); }
@@ -416,7 +420,7 @@ function rowDetail(p,b,s,key){
   h+='<div class="blk"><span class="k">质保条件</span>'+wtyCard(s)+'</div>';
   h+='<div class="blk"><span class="k">复制出去是这样</span><div class="preview">'+esc(fullQuote(p,b,s))+'</div></div>';
   var miss=[];
-  if (!s.price_notice && !skuPrices(s).length && !isUsd(s)) miss.push('价格');
+  if (!s.price_notice && !skuPrices(s).length && !isUsd(s) && !isRealtime(s)) miss.push('价格');
   if (!s.warranty) miss.push('质保'); if (!pre) miss.push('注意事项'); if (!s.images) miss.push('会员截图'); if (!s.channels.length) miss.push('收款渠道');
   if (miss.length) h+='<div class="miss">这个档位还没填：'+miss.join('、')+'</div>';
   return h+'</div></div>';

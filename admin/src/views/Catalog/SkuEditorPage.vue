@@ -114,7 +114,8 @@ const PRICE_UI: Record<string, { hint: string; mode: PriceMode; label: string; a
   usd_tier: { hint: '美金（多档）：每行一档。左边写美金档位，右边写对应人民币，可以加多行。', mode: 'multi', label: '美金档位', amount: '折算人民币（元）', showLabel: true },
   package: { hint: '套餐：每行一个套餐。左边写套餐名称，右边写人民币价格，可以加多行。', mode: 'multi', label: '套餐名称', amount: '人民币（元）', showLabel: true },
   jpy_recharge: { hint: '日元充值：每行一档。左边写日元数量（如 1000），右边写人民币，可以加多行。', mode: 'multi', label: '日元档位', amount: '人民币（元）', showLabel: true },
-  usd_proxy: { hint: '按美金代付收费：费率用资源池「美金代付价格池」，这里不用填价格档。', mode: 'none', label: '档位名称', amount: '人民币（元）', showLabel: false }
+  usd_proxy: { hint: '按美金代付收费：费率用资源池「美金代付价格池」，这里不用填价格档。', mode: 'none', label: '档位名称', amount: '人民币（元）', showLabel: false },
+  realtime_inquiry: { hint: '实时价格 请咨询：价格随市场波动不固定，这里不用填价格档；职员端和复制报价会直接显示「实时价格 请咨询」。', mode: 'none', label: '档位名称', amount: '人民币（元）', showLabel: false }
 }
 const priceUi = computed(() => PRICE_UI[form.price_type || ''] || PRICE_UI[''])
 // 切换类型时不删已有价格档：不该有的档位会标出来，由你决定删不删

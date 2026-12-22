@@ -160,6 +160,7 @@ class SKU(models.Model):
     PRICE_TYPE_PACKAGE = "package"
     PRICE_TYPE_JPY_RECHARGE = "jpy_recharge"
     PRICE_TYPE_USD_PROXY = "usd_proxy"
+    PRICE_TYPE_REALTIME_INQUIRY = "realtime_inquiry"
     PRICE_TYPE_CHOICES = (
         (PRICE_TYPE_CNY_SINGLE, "单一人民币"),
         (PRICE_TYPE_USD_SINGLE, "美金（单一）"),
@@ -167,6 +168,7 @@ class SKU(models.Model):
         (PRICE_TYPE_PACKAGE, "套餐"),
         (PRICE_TYPE_JPY_RECHARGE, "日元充值"),
         (PRICE_TYPE_USD_PROXY, "按美金代付收费"),
+        (PRICE_TYPE_REALTIME_INQUIRY, "实时价格 请咨询"),
     )
 
     name = models.CharField(max_length=200, verbose_name="SKU名称")
