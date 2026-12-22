@@ -63,11 +63,12 @@ a{color:var(--tb)}
 .side .lt{font-size:11px;font-weight:700;color:var(--faint);padding:8px 10px 2px}
 
 /* 右侧列表 */
-#list{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overscroll-behavior:contain}
+#list{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px 12px;overscroll-behavior:contain}
 .empty{height:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:var(--faint);text-align:center;padding:30px}
 
 /* 平台卡片 > 业务块 > 档位行 */
 .pcard{border:1px solid var(--line);border-radius:14px;margin-bottom:16px;background:var(--card)}
+.pcard:first-child{margin-top:12px}
 .pcard:last-child{margin-bottom:0}
 .ph{position:-webkit-sticky;position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 16px;background:var(--head);color:var(--head-ink);border-radius:13px 13px 0 0;transition:box-shadow .2s,border-radius .2s}
 .ph.stuck{box-shadow:0 6px 14px rgba(30,57,50,.25);border-radius:0}
@@ -188,7 +189,8 @@ textarea.copybuf{position:fixed;left:-9999px;top:0}
   .search{flex:1 1 100%}
   .seg{width:100%;overflow-x:auto}.seg button{flex:1;padding:0 6px}
   .tbtn{display:none}
-  #list{padding:8px;border-radius:10px}
+  #list{padding:0 8px 8px;border-radius:10px}
+  .pcard:first-child{margin-top:8px}
   .ph{top:0;padding:10px 12px;gap:6px;flex-wrap:nowrap}
   .ph .pn{white-space:nowrap;flex-shrink:0}
   .ph .ga,.ph .url,.ph .cnt{display:none}
