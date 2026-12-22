@@ -415,7 +415,7 @@ function rowDetail(p,b,s,key){
   if (tt) h+='<div class="blk"><span class="k">价格表</span>'+tt+'</div>';
   if (s.price_notice && (s.price_notice.length>26 || skuPrices(s).length)) h+='<div class="blk"><span class="k">价格说明</span><div class="txt">'+linkify(s.price_notice)+'</div></div>';
   h+='<div class="blk"><span class="k">收款渠道</span>'+(s.channels.length?'<div class="chan">'+s.channels.map(function(c){ return '<span>'+esc(c)+'</span>'; }).join('')+'</div>':'<span class="faint">未设置</span>')+'</div>';
-  h+='<div class="blk"><span class="k">图片（主图 + 会员截图）</span><div class="shots"><div class="main">'+esc(b.name)+'</div>'
+  if (s.image_urls.length) h+='<div class="blk"><span class="k">图片（会员截图）</span><div class="shots">'
     + s.image_urls.map(function(u){ return '<button data-img="'+esc(imgUrl(u))+'" aria-label="查看截图"><img alt="" loading="lazy" src="'+esc(imgUrl(u))+'"></button>'; }).join('')+'</div></div>';
   h+='<div class="acts"><button class="y" data-kb="'+p.id+'">去看对应的教程</button></div>';
   h+='</div><div>';
