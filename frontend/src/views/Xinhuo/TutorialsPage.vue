@@ -181,13 +181,15 @@ onMounted(load)
           <div class="tut-name" :title="item.name">{{ item.name }}</div>
         </div>
 
-        <div class="tut-url" :title="item.detail_url" @click="openUrl(item.detail_url)">
-          {{ shortUrl(item.detail_url) }}
-        </div>
+        <div class="tut-card-body">
+          <div class="tut-url" :title="item.detail_url" @click="openUrl(item.detail_url)">
+            {{ shortUrl(item.detail_url) }}
+          </div>
 
-        <div class="tut-ops">
-          <ElButton v-if="item.detail_url" size="small" @click="openUrl(item.detail_url)">打开</ElButton>
-          <ElButton v-if="item.detail_url" size="small" @click="copyText(item.detail_url)">复制链接</ElButton>
+          <div class="tut-ops">
+            <ElButton v-if="item.detail_url" size="small" @click="openUrl(item.detail_url)">打开</ElButton>
+            <ElButton v-if="item.detail_url" size="small" @click="copyText(item.detail_url)">复制链接</ElButton>
+          </div>
         </div>
       </div>
     </div>
@@ -243,16 +245,15 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
-  padding: 12px 14px;
+  overflow: hidden;
   background: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
+  border: 1.5px solid var(--el-border-color-dark);
+  border-radius: 9px;
   transition: border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
 .tut-card:hover {
-  border-color: var(--el-border-color);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-color: var(--el-text-color-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 .tut-card.is-draggable {
   cursor: grab;
@@ -269,6 +270,17 @@ onMounted(load)
   display: flex;
   align-items: flex-start;
   gap: 6px;
+  padding: 9px 12px;
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.tut-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
 }
 .tut-handle {
   color: var(--el-text-color-placeholder);
