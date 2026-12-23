@@ -882,6 +882,30 @@ class PaymentTutorialListAPIView(_NamedListAPIView):
     model = PaymentTutorial
 
 
+class PaymentTutorialReorderAPIView(APIView):
+    """职员端「远程电脑图文」拖拽排序（非游客登录职员可调整）。"""
+
+    permission_classes = [StaffOnlyPermission]
+
+    def post(self, request):
+        from django.db import transaction
+
+        order = request.data.get("order")
+        if not isinstance(order, list) or not order:
+            return Response({"ok": False, "error": "缺少排序列表"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            ids = [int(x) for x in order]
+        except (TypeError, ValueError):
+            return Response({"ok": False, "error": "无效的 ID"}, status=status.HTTP_400_BAD_REQUEST)
+        existing = set(PaymentTutorial.objects.values_list("id", flat=True))
+        if set(ids) != existing or len(ids) != len(existing):
+            return Response({"ok": False, "error": "列表已更新，请刷新页面后重试"}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            for i, pk in enumerate(ids):
+                PaymentTutorial.objects.filter(pk=pk).update(sort_order=i)
+        return Response({"ok": True})
+
+
 class ToolboxAPIView(APIView):
     """职员端「薪火工具箱」：工具网址 + 账号格式（后台维护，所有职员可看）。"""
 

@@ -22,7 +22,8 @@ const q = ref('')
 const dragId = ref<number | null>(null)
 const dragOverId = ref<number | null>(null)
 
-const canDrag = computed(() => auth.isSuperuser && !q.value.trim() && !savingOrder.value)
+const canReorder = computed(() => !auth.isGuest)
+const canDrag = computed(() => canReorder.value && !q.value.trim() && !savingOrder.value)
 
 const filtered = computed(() => {
   const s = q.value.trim().toLowerCase()
@@ -147,7 +148,7 @@ onMounted(load)
       <div class="tut-left">
         <h2 class="tut-title">远程电脑图文</h2>
         <span class="tut-count">{{ filtered.length }} 篇</span>
-        <span v-if="auth.isSuperuser" class="tut-hint">
+        <span v-if="canReorder" class="tut-hint">
           {{ q.trim() ? '清空搜索后可拖动卡片排序' : '拖动卡片可调整顺序，自动保存' }}
         </span>
       </div>
