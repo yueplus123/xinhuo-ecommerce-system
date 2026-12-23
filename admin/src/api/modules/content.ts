@@ -7,7 +7,6 @@ export type ContentKey =
   | 'pict-cart-pages'
   | 'fanbox-stats-pages'
   | 'toolbox-sites'
-  | 'toolbox-formats'
   | 'toolbox-card-platforms'
 
 export interface ContentRow {

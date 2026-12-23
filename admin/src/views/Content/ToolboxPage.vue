@@ -22,14 +22,6 @@ const siteFields: ContentField[] = [
   { prop: 'note', label: '备注', placeholder: '选填' }
 ]
 
-const formatFields: ContentField[] = [
-  category,
-  { prop: 'name', label: '名称', required: true, width: 170 },
-  { prop: 'format', label: '格式', required: true, width: 240, placeholder: '例如 账号----密码----辅助邮箱' },
-  { prop: 'example', label: '示例', placeholder: '选填，例如 abc@gmail.com----Pa55----b@outlook.com' },
-  { prop: 'note', label: '备注', placeholder: '选填' }
-]
-
 const channelFields: ContentField[] = [
   { prop: 'name', label: '名称', required: true, width: 160 },
   { prop: 'url', label: '网址', placeholder: '选填' },
@@ -38,7 +30,7 @@ const channelFields: ContentField[] = [
   { prop: 'note', label: '备注', type: 'textarea', placeholder: '选填' }
 ]
 
-const active = ref<'sites' | 'formats' | 'cards'>('sites')
+const active = ref<'sites' | 'cards'>('sites')
 </script>
 
 <template>
@@ -51,15 +43,6 @@ const active = ref<'sites' | 'formats' | 'cards'>('sites')
           noun="网址"
           :fields="siteFields"
           hint="职员端「薪火工具箱 → 工具网址」按模块分组显示；模块顺序 = 该模块第一条的位置，可拖动排序"
-        />
-      </ElTabPane>
-      <ElTabPane label="账号格式" name="formats" lazy>
-        <ContentCrud
-          v-if="active === 'formats'"
-          content-key="toolbox-formats"
-          noun="格式"
-          :fields="formatFields"
-          hint="职员端「薪火工具箱 → 账号格式」按模块分组显示；格式里用 ---- 分隔各字段"
         />
       </ElTabPane>
       <ElTabPane label="虚拟卡平台" name="cards" lazy>

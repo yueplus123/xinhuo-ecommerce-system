@@ -32,11 +32,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         title: '教程+话术',
-        desc: '按平台管理 问答 / 教程 / 快捷语（职员端「教程+话术」的内容）',
+        desc: '按平台管理 问答 / 教程 / 快捷语 / 账号格式（职员端「教程+话术」的内容）',
         path: '/knowledge',
         icon: 'Notebook'
       },
-      { title: '薪火工具箱', desc: '工具网址 / 账号格式 / 虚拟卡平台，所有职员可看', path: '/toolbox', icon: 'Briefcase' },
+      { title: '薪火工具箱', desc: '工具网址 / 虚拟卡平台，所有职员可看', path: '/toolbox', icon: 'Briefcase' },
       { title: '月度目标', desc: '每月一个全公司 GMV 目标（职员端数据大屏「本月目标」）', path: '/gmv-target', icon: 'Aim' },
       { title: '日元充值汇率', desc: '自动汇率 + 系数（职员端大厅顶部、企微群每天 08:30 推送）', path: '/card-fx', icon: 'Money' },
       { title: '平台标签池', desc: '平台的标签选项', path: '/platform-tag-pool', icon: 'PriceTag' },

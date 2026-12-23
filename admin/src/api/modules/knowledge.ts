@@ -1,7 +1,7 @@
 import api from '@/api/client'
 
 // 教程+话术：职员端「教程+话术」页面的内容，在管理后台新增 / 编辑 / 删除
-export type KnowledgeKind = 'faq' | 'tutorial' | 'phrase'
+export type KnowledgeKind = 'faq' | 'tutorial' | 'phrase' | 'format'
 
 export interface KnowledgePlatform {
   id: number

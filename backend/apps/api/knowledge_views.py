@@ -51,7 +51,7 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
     if entry is None or "kind" in data:
         kind = str(data.get("kind") or "").strip()
         if kind not in KINDS:
-            return {}, "类型只能是 问答 / 教程 / 快捷语"
+            return {}, "类型只能是 问答 / 教程 / 快捷语 / 账号格式"
         out["kind"] = kind
     if entry is None or "platform_id" in data:
         pid = data.get("platform_id")
@@ -93,7 +93,7 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
     if kind == KnowledgeEntry.KIND_PHRASE and not title and content:
         title = out["title"] = content.replace("\n", " ")[:20]
     if not title:
-        return {}, {"faq": "请填写客户的问题", "tutorial": "请填写教程名称", "phrase": "请填写快捷语"}[kind]
+        return {}, {"faq": "请填写客户的问题", "tutorial": "请填写教程名称", "phrase": "请填写快捷语", "format": "请填写格式名称"}[kind]
     if kind == KnowledgeEntry.KIND_TUTORIAL:
         if not url:
             return {}, "请填写教程链接"
@@ -106,10 +106,10 @@ def _clean(data: dict, entry: KnowledgeEntry | None = None) -> tuple[dict, str |
             URLValidator(schemes=["http", "https"])(url)
         except ValidationError:
             return {}, "链接格式不对，要以 http:// 或 https:// 开头"
-    if kind == KnowledgeEntry.KIND_TUTORIAL:
+    if kind in (KnowledgeEntry.KIND_TUTORIAL, KnowledgeEntry.KIND_FORMAT):
         out["tutorials"] = []
-    if kind in (KnowledgeEntry.KIND_FAQ, KnowledgeEntry.KIND_PHRASE) and not content:
-        return {}, "请填写答案" if kind == KnowledgeEntry.KIND_FAQ else "请填写快捷语内容"
+    if kind in (KnowledgeEntry.KIND_FAQ, KnowledgeEntry.KIND_PHRASE, KnowledgeEntry.KIND_FORMAT) and not content:
+        return {}, {"faq": "请填写答案", "phrase": "请填写快捷语内容", "format": "请填写账号格式"}[kind]
     return out, None
 
 

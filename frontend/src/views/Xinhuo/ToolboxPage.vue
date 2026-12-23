@@ -1,27 +1,23 @@
 <script setup lang="ts">
-// 薪火工具箱：工具网址 / 账号格式（内容在管理后台「薪火工具箱」维护，所有职员可看）
+// 薪火工具箱：工具网址（内容在管理后台「薪火工具箱」维护，所有职员可看；账号格式已并入「教程+话术」）
 import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton, ElTabPane, ElTabs } from 'element-plus'
-import { getToolbox, type ToolboxFormat, type ToolboxSite } from '@/api/xinhuo/infoPages'
+import { getToolbox, type ToolboxSite } from '@/api/xinhuo/infoPages'
 
 defineOptions({ name: 'XinhuoToolbox' })
 
-type Tab = 'sites' | 'formats'
-const tab = ref<Tab>('sites')
+const tab = ref<'sites'>('sites')
 const q = ref('')
 const loading = ref(true)
 const sites = ref<ToolboxSite[]>([])
-const formats = ref<ToolboxFormat[]>([])
 
 const PALETTE = ['#9b59b6', '#e6a23c', '#409eff', '#67c23a', '#f56c6c', '#10a37f', '#909399']
-const SEP = '----'
 
 async function load() {
   loading.value = true
   try {
     const { data } = await getToolbox()
     sites.value = data.sites || []
-    formats.value = data.formats || []
   } catch (e) {
     ElMessage.error((e as Error).message || '加载失败')
   } finally {
@@ -70,15 +66,6 @@ function group<T extends { category: string }>(list: T[]) {
 }
 
 const siteGroups = computed(() => group(sites.value.filter(match)))
-const formatGroups = computed(() => group(formats.value.filter(match)))
-const fmtParts = (f: string) => f.split(/-{3,}/).map((x) => x.trim()).filter(Boolean)
-const placeholder = computed(
-  () =>
-    ({
-      sites: '搜索名称 / 网址 / 备注',
-      formats: '搜索格式名称 / 字段'
-    })[tab.value]
-)
 </script>
 
 <template>
@@ -86,15 +73,14 @@ const placeholder = computed(
     <div class="tb-head">
       <ElTabs v-model="tab" class="tb-tabs">
         <ElTabPane label="工具网址" name="sites" />
-        <ElTabPane label="账号格式" name="formats" />
       </ElTabs>
-      <ElInput v-model="q" clearable :placeholder="placeholder" class="tb-search" />
+      <ElInput v-model="q" clearable placeholder="搜索名称 / 网址 / 备注" class="tb-search" />
     </div>
 
     <ElSkeleton v-if="loading" :rows="6" animated />
 
     <!-- 工具网址 -->
-    <template v-else-if="tab === 'sites'">
+    <template v-else>
       <ElEmpty v-if="!siteGroups.length" description="暂无网址（在管理后台「薪火工具箱」添加）" />
       <div v-for="g in siteGroups" :key="g.name" class="grp">
         <div class="grp-h" :style="{ borderColor: g.color }">{{ g.name }}<i>{{ g.items.length }}</i></div>
@@ -109,33 +95,6 @@ const placeholder = computed(
             <div class="ops">
               <ElButton type="primary" size="small" @click="open(s.url)">打开</ElButton>
               <ElButton size="small" @click="copy(s.url)">复制网址</ElButton>
-            </div>
-          </div>
-        </div>
-      </div>
-    </template>
-
-    <!-- 账号格式 -->
-    <template v-else>
-      <ElEmpty v-if="!formatGroups.length" description="暂无格式（在管理后台「薪火工具箱」添加）" />
-      <div v-for="g in formatGroups" :key="g.name" class="grp">
-        <div class="grp-h" :style="{ borderColor: g.color }">{{ g.name }}<i>{{ g.items.length }}</i></div>
-        <div class="grid">
-          <div v-for="f in g.items" :key="f.id" class="item">
-            <div class="top">
-              <span class="ico" :style="{ background: g.color }">{{ g.name.slice(0, 1) }}</span>
-              <span class="name">{{ f.name }}</span>
-            </div>
-            <div class="fmt" @click="copy(f.format)">
-              <template v-for="(p, i) in fmtParts(f.format)" :key="i"
-                ><span v-if="i" class="sep">{{ SEP }}</span><b>{{ p }}</b></template
-              >
-            </div>
-            <div v-if="f.example" class="ex">例：{{ f.example }}</div>
-            <div class="note">{{ f.note }}</div>
-            <div class="ops">
-              <ElButton type="primary" size="small" @click="copy(f.format)">复制格式</ElButton>
-              <ElButton v-if="f.example" size="small" @click="copy(f.example)">复制示例</ElButton>
             </div>
           </div>
         </div>

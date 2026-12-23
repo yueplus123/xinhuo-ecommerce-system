@@ -97,10 +97,15 @@ a{color:var(--g)}
 .it .body a{word-break:break-all}
 .it.phr{border-left:4px solid var(--gold)}
 .it.faq{border-left:4px solid var(--g)}
+.it.fmt{border-left:4px solid #7c3aed}
+.fmt-box{font-family:ui-monospace,'JetBrains Mono',Consolas,monospace;font-size:13px;line-height:1.65;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;cursor:pointer;color:var(--ink)}
+.fmt-box b{color:var(--blue);font-weight:700}
+.fmt-box .sep{color:var(--faint);font-weight:400}
 .pill{display:inline-flex;align-items:center;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 .k-faq{background:var(--g-soft);color:var(--g-ink)}
 .k-tutorial{background:var(--blue-soft);color:var(--blue)}
 .k-phrase{background:var(--gold-soft);color:var(--gold-ink)}
+.k-format{background:color-mix(in srgb,#7c3aed 14%,transparent);color:#7c3aed}
 .ptag{font-size:12px;border-radius:5px;padding:1px 7px;background:var(--soft);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
 mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
@@ -206,8 +211,8 @@ function byLetter(a, b){
 
 // ================= 状态 =================
 // 这一页只能看和复制；新增、编辑、删除在管理后台「教程+话术」（/admin/knowledge）
-var KINDS=[['faq','问答'],['tutorial','教程'],['phrase','快捷语']];
-var KLABEL={faq:'问答', tutorial:'教程', phrase:'快捷语'};
+var KINDS=[['faq','问答'],['tutorial','教程'],['phrase','快捷语'],['format','账号格式']];
+var KLABEL={faq:'问答', tutorial:'教程', phrase:'快捷语', format:'账号格式'};
 var S={platforms:[], entries:[], canEdit:false, canDelete:false, pid:null, kind:'faq', pq:'', q:''};
 var PMAP={};
 function pname(id){ return id==null ? '通用' : (PMAP[id]?PMAP[id].name:'（已删除的平台）'); }
@@ -226,7 +231,7 @@ var OPEN={};
 
 // 地址栏：#/p/平台ID（0=通用）/类型
 function readHash(){
-  var m=(location.hash||'').match(/#\/p\/(\d+)(?:\/(faq|tutorial|phrase))?/);
+  var m=(location.hash||'').match(/#\/p\/(\d+)(?:\/(faq|tutorial|phrase|format))?/);
   if (m){ var id=+m[1]; S.pid = id===0 ? null : id; if (m[2]) S.kind=m[2]; return true; }
   return false;
 }
@@ -257,6 +262,13 @@ function itemHtml(e, opt){
   var meta=(e.updated_by?e.updated_by+' · ':'')+(e.updated_at?fmt(e.updated_at):'');
   var where = '<span class="pf">'+esc(pname(e.platform_id))+'</span>';
   var kp = opt.showKind ? '<span class="pill k-'+e.kind+'">'+KLABEL[e.kind]+'</span>' : '';
+  if (e.kind==='format'){
+    var lines=(e.content||'').split('\n'), first=lines[0]||'', rest=lines.slice(1).join('\n');
+    var fmtHtml=first.split(/-{3,}/).map(function(part,i){ return (i?'<span class="sep">----</span>':'')+'<b>'+hl(part)+'</b>'; }).join('');
+    return '<div class="card it fmt"><div class="hd">'+kp+'<div class="q">🔑 '+hl(e.title)+'</div>'+where+'</div>'
+      + '<div class="fmt-box" data-copy="'+e.id+'" title="点击复制">'+fmtHtml+(rest?'\n'+hl(rest):'')+'</div>'
+      + '<div class="ft"><span class="spacer"></span><button class="btn sm primary" data-copy="'+e.id+'">复制格式</button></div></div>';
+  }
   if (e.kind==='tutorial'){
     var n=usedBy(e);
     return '<div class="card it tut"><div class="hd">'+kp+'<div class="q">📄 '+hl(e.title)+'</div>'+where+'</div>'
@@ -278,15 +290,23 @@ function itemHtml(e, opt){
     + '<div class="ft">'+copyTip+'<span class="meta">'+esc(meta)+'</span><span class="spacer"></span><button class="btn sm primary" data-copy="'+e.id+'">'+copyLabel+'</button></div></div>';
 }
 function fmt(ms){ var d=new Date(ms); return (d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function visibleKinds(pid){
+  return KINDS.filter(function(k){ return k[0]!=='format' || entriesOf(pid,'format').length>0; });
+}
 function platView(){
   var p=S.pid==null?null:PMAP[S.pid];
   var name=pname(S.pid);
+  var vk=visibleKinds(S.pid);
+  if (S.kind==='format' && !entriesOf(S.pid,'format').length){
+    var hit=vk.filter(function(k){ return entriesOf(S.pid,k[0]).length; })[0];
+    S.kind=hit?hit[0]:'faq';
+  }
   var h='<section class="card ph"><div class="tt"><h2>'+esc(name)+'</h2>'+(p&&p.status==='off_sale'?'<span class="pill" style="background:var(--red-soft);color:var(--red)">禁售</span>':'')+(S.pid==null?'<span class="sub">所有平台都适用的内容，比如下单多久、能不能退款</span>':'')+'</div>'
-    + '<div class="tabs" role="tablist">'+KINDS.map(function(k){ return '<button class="tab'+(S.kind===k[0]?' on':'')+'" role="tab" aria-selected="'+(S.kind===k[0])+'" data-kind="'+k[0]+'">'+k[1]+' <b>'+entriesOf(S.pid,k[0]).length+'</b></button>'; }).join('')+'</div></section>';
+    + '<div class="tabs" role="tablist">'+vk.map(function(k){ return '<button class="tab'+(S.kind===k[0]?' on':'')+'" role="tab" aria-selected="'+(S.kind===k[0])+'" data-kind="'+k[0]+'">'+k[1]+' <b>'+entriesOf(S.pid,k[0]).length+'</b></button>'; }).join('')+'</div></section>';
   var list=entriesOf(S.pid, S.kind);
   if (!list.length){
     h+='<section class="card empty">'+esc(name)+' 还没有'+KLABEL[S.kind]+'</section>';
-  } else if (S.kind==='tutorial'){
+  } else if (S.kind==='tutorial' || S.kind==='format'){
     h+='<div class="tgrid">'+list.map(function(e){ return itemHtml(e); }).join('')+'</div>';
   } else {
     h+='<div class="list">'+list.map(function(e){ return itemHtml(e); }).join('')+'</div>';
@@ -316,8 +336,10 @@ function searchView(){
 
 // ================= 事件 =================
 document.addEventListener('click', function(ev){
+  var box=ev.target.closest('.fmt-box[data-copy]');
+  if (box){ var fe=S.entries.filter(function(x){ return x.id===+box.dataset.copy; })[0]; if (fe) copy(textOf(fe)); return; }
   var t=ev.target.closest('button'); if (!t || t.disabled) return; var d=t.dataset;
-  if (d.pid!==undefined){ S.pid = d.pid==='' ? null : +d.pid; if (S.q){ S.q=''; $('q').value=''; } writeHash(); render(); window.scrollTo({top:0}); }
+  if (d.pid!==undefined){ S.pid = d.pid==='' ? null : +d.pid; if (S.kind==='format' && !entriesOf(S.pid,'format').length){ var hit=visibleKinds(S.pid).filter(function(k){ return entriesOf(S.pid,k[0]).length; })[0]; S.kind=hit?hit[0]:'faq'; } if (S.q){ S.q=''; $('q').value=''; } writeHash(); render(); window.scrollTo({top:0}); }
   else if (d.kind){ S.kind=d.kind; writeHash(); render(); }
   else if (d.copy){ var e=S.entries.filter(function(x){ return x.id===+d.copy; })[0]; if (e) copy(textOf(e)); }
   else if (d.copyall){ var list=entriesOf(S.pid,'tutorial'); copy(pname(S.pid)+' 相关教程：\n'+list.map(function(e,i){ return (i+1)+'. '+textOf(e); }).join('\n'), '已复制 '+list.length+' 篇教程'); }

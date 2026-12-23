@@ -995,10 +995,12 @@ class KnowledgeEntry(models.Model):
     KIND_FAQ = "faq"
     KIND_TUTORIAL = "tutorial"
     KIND_PHRASE = "phrase"
+    KIND_FORMAT = "format"
     KIND_CHOICES = (
         (KIND_FAQ, "问答"),
         (KIND_TUTORIAL, "教程"),
         (KIND_PHRASE, "快捷语"),
+        (KIND_FORMAT, "账号格式"),
     )
 
     platform = models.ForeignKey(
