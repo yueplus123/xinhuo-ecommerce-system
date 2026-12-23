@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 虚拟卡平台（内容在管理后台「薪火工具箱 → 虚拟卡平台」维护，所有职员可看）
+// 虚拟卡平台（内容在管理后台「虚拟卡平台」维护，所有职员可看）
 import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton } from 'element-plus'
 import { getToolbox, type ToolboxChannel } from '@/api/xinhuo/infoPages'
@@ -60,7 +60,7 @@ const list = computed(() => {
 
     <ElSkeleton v-if="loading" :rows="6" animated />
 
-    <ElEmpty v-else-if="!list.length" description="暂无虚拟卡平台（在管理后台「薪火工具箱」添加）" />
+    <ElEmpty v-else-if="!list.length" description="暂无虚拟卡平台（在管理后台「虚拟卡平台」添加）" />
 
     <div v-else class="grid">
       <div v-for="c in list" :key="c.id" class="item">
