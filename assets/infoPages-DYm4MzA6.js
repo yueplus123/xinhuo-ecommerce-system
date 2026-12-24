@@ -1,0 +1,1 @@
+import{j as a}from"./index-CBPwOuxI.js";const t=()=>a.get("/fanbox-stats-pages/"),e=()=>a.get("/pict-cart-pages/"),o=()=>a.get("/shared-apple-id-pages/"),g=()=>a.get("/toolbox/"),i=()=>a.get("/kaquan-guides/");export{t as a,e as b,i as c,g,o as l};
