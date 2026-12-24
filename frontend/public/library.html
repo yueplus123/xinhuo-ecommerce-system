@@ -120,16 +120,18 @@ html.dark mark{background:#6B5A1E}
 .detail .dp{padding:4px 14px 16px 214px;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .26s}
 .detail.show{grid-template-rows:1fr;background:var(--tb-soft);box-shadow:inset 0 -2px 0 var(--green-line)}
 .detail.show .dp{opacity:1;transform:none}
-.dg{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,280px);gap:16px}
+.dg>div{min-width:0}
 .blk{margin-bottom:10px}
 .blk .k{display:block;font-size:12px;color:var(--faint);margin-bottom:2px}
 .pre{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
 .txt{white-space:pre-wrap;word-break:break-word}
 .chan{display:flex;flex-wrap:wrap;gap:6px}
 .chan span{font-size:12px;padding:2px 9px;border-radius:6px;background:var(--green-bg);color:var(--green-ink);border:1px solid var(--green-line)}
+.tiers-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px}
 .tiers{width:100%;border-collapse:collapse;background:var(--card);border-radius:8px;overflow:hidden;font-size:13px}
-.tiers th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 10px;background:var(--soft)}
-.tiers td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:top}
+.tiers th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 10px;background:var(--soft);white-space:nowrap}
+.tiers td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:top;word-break:break-word}
 .tiers td.p{color:var(--tb);font-weight:700;white-space:nowrap}
 .shots{display:flex;gap:6px;flex-wrap:wrap}
 .shots .main{width:110px;height:72px;border-radius:6px;background:linear-gradient(135deg,#1E3932,#2f6a55);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;line-height:1.3}
@@ -179,10 +181,15 @@ textarea.copybuf{position:fixed;left:-9999px;top:0}
 .gate b{font-size:18px}
 .gate a{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;background:var(--tb);color:#fff;text-decoration:none;font-weight:500}
 
+@media (max-width:1080px){
+  .detail .dp{padding:4px 14px 16px}
+  .dg{grid-template-columns:1fr;gap:12px}
+}
 @media (max-width:900px){
   .layout{grid-template-columns:1fr}
   .side{display:none}
   .fab{display:block}
+  .row{grid-template-columns:140px 1fr minmax(90px,auto)}
 }
 @media (max-width:640px){
   .wrap{padding:10px 10px 8px}
@@ -358,8 +365,8 @@ function tierTable(s){
   if (isRealtime(s)) return '';
   var items=realItems(s), h='';
   if (items.length>1 || (items.length===1 && (items[0].label||items[0].notice)))
-    h += '<table class="tiers"><thead><tr><th>档位</th><th>价格</th><th>说明</th></tr></thead><tbody>'+items.map(function(t){ return '<tr><td>'+(esc(t.label)||'—')+'</td><td class="p mono">¥'+money(t.rmb_amount)+'</td><td>'+(esc(t.notice)||'—')+'</td></tr>'; }).join('')+'</tbody></table>';
-  if (isUsd(s)) h += USD_TIERS.length ? '<div class="faint" style="font-size:12px;margin:6px 0 4px">美金代付价格表（所有“按美金代付收费”的档位共用）</div><table class="tiers"><thead><tr><th>美金区间</th><th>费率</th></tr></thead><tbody>'+USD_TIERS.map(function(t){ return '<tr><td>'+esc(t.usd_range)+'</td><td class="p mono">'+money(t.rate_percent)+'%</td></tr>'; }).join('')+'</tbody></table>' : '<div class="faint">美金代付价格表还没设置</div>';
+    h += '<div class="tiers-wrap"><table class="tiers"><thead><tr><th>档位</th><th>价格</th><th>说明</th></tr></thead><tbody>'+items.map(function(t){ return '<tr><td>'+(esc(t.label)||'—')+'</td><td class="p mono">¥'+money(t.rmb_amount)+'</td><td>'+(esc(t.notice)||'—')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  if (isUsd(s)) h += USD_TIERS.length ? '<div class="faint" style="font-size:12px;margin:6px 0 4px">美金代付价格表（所有“按美金代付收费”的档位共用）</div><div class="tiers-wrap"><table class="tiers"><thead><tr><th>美金区间</th><th>费率</th></tr></thead><tbody>'+USD_TIERS.map(function(t){ return '<tr><td>'+esc(t.usd_range)+'</td><td class="p mono">'+money(t.rate_percent)+'%</td></tr>'; }).join('')+'</tbody></table></div>' : '<div class="faint">美金代付价格表还没设置</div>';
   return h;
 }
 
