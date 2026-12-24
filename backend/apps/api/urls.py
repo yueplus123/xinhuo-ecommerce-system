@@ -120,6 +120,7 @@ urlpatterns = [
     ),
     path("payment-tutorials/", views.PaymentTutorialListAPIView.as_view(), name="payment-tutorials"),
     path("payment-tutorials/reorder/", views.PaymentTutorialReorderAPIView.as_view(), name="payment-tutorials-reorder"),
+    path("kaquan-guides/", views.KaquanGuideListAPIView.as_view(), name="kaquan-guides"),
     path("platform-tag-pool/", views.PlatformTagPoolListAPIView.as_view(), name="platform-tag-pool"),
     path("channel-tag-pool/", views.ChannelTagPoolListAPIView.as_view(), name="channel-tag-pool"),
     path("usd-proxy-price-tiers/", views.UsdProxyPriceTierListAPIView.as_view(), name="usd-proxy-price-tiers"),

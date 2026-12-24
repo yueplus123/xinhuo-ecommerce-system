@@ -9,3 +9,14 @@ export interface ToolboxFormat { id: number; category: string; name: string; for
 export interface ToolboxChannel { id: number; name: string; url: string; account: string; password: string; note: string }
 export const getToolbox = () =>
   api.get<{ sites: ToolboxSite[]; formats: ToolboxFormat[]; cards: ToolboxChannel[] }>('/toolbox/')
+
+export interface KaquanGuide {
+  id: number
+  category: string
+  title: string
+  account_format: string
+  steps: string
+  note: string
+  sort_order: number
+}
+export const listKaquanGuides = () => api.get<KaquanGuide[]>('/kaquan-guides/')

@@ -927,6 +927,23 @@ class ToolboxAPIView(APIView):
 class SharedAppleIDPageListAPIView(_NamedListAPIView):
     serializer_class = SharedAppleIDPageSerializer
     model = SharedAppleIDPage
+
+
+class KaquanGuideListAPIView(APIView):
+    """职员端「91卡券说明」只读列表（按后台拖拽顺序返回）。"""
+
+    permission_classes = [StaffOnlyPermission]
+    guest_allowed = True
+
+    def get(self, request):
+        from backend.apps.catalog.models import KaquanGuide
+
+        rows = list(
+            KaquanGuide.objects.all()
+            .order_by("sort_order", "id")
+            .values("id", "category", "title", "account_format", "steps", "note", "sort_order")
+        )
+        return Response(rows)
     only_active = True
 
 

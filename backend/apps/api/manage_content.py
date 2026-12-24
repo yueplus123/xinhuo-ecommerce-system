@@ -18,6 +18,7 @@ from backend.apps.catalog.models import (
     FanboxStatsPage,
     HallBlock,
     HallBlockImage,
+    KaquanGuide,
     PaymentTutorial,
     PictCartPage,
     SharedAppleIDPage,
@@ -114,6 +115,12 @@ class ToolboxFormatManageSerializer(_SortedSerializer):
         fields = ("id", "category", "name", "format", "example", "note", "sort_order")
 
 
+class KaquanGuideManageSerializer(_SortedSerializer):
+    class Meta:
+        model = KaquanGuide
+        fields = ("id", "category", "title", "account_format", "steps", "note", "sort_order")
+
+
 class _ToolboxAccountSerializer(_SortedSerializer):
     url = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
@@ -206,6 +213,7 @@ ToolboxSiteManageViewSet = _sortable_viewset(ToolboxSite, ToolboxSiteManageSeria
 ToolboxFormatManageViewSet = _sortable_viewset(ToolboxFormat, ToolboxFormatManageSerializer)
 ToolboxChannelManageViewSet = _sortable_viewset(ToolboxChannel, ToolboxChannelManageSerializer)
 ToolboxCardPlatformManageViewSet = _sortable_viewset(ToolboxCardPlatform, ToolboxCardPlatformManageSerializer)
+KaquanGuideManageViewSet = _sortable_viewset(KaquanGuide, KaquanGuideManageSerializer)
 
 
 # --------------------------------------------------------------------------- #
@@ -332,6 +340,7 @@ router.register("manage/content/toolbox-sites", ToolboxSiteManageViewSet, basena
 router.register("manage/content/toolbox-formats", ToolboxFormatManageViewSet, basename="manage-toolbox-format")
 router.register("manage/content/toolbox-channels", ToolboxChannelManageViewSet, basename="manage-toolbox-channel")
 router.register("manage/content/toolbox-card-platforms", ToolboxCardPlatformManageViewSet, basename="manage-toolbox-card-platform")
+router.register("manage/content/kaquan-guides", KaquanGuideManageViewSet, basename="manage-kaquan-guide")
 router.register("manage/content/hall-blocks", HallBlockManageViewSet, basename="manage-hall-block")
 
 urlpatterns = router.urls

@@ -24,7 +24,8 @@ export const NAV_GROUPS: NavGroup[] = [
     name: '页面链接与资料',
     items: [
       { title: '链接页管理', desc: '共享苹果ID / pict / fanbox 的链接', path: '/link-pages', icon: 'Link' },
-      { title: 'AAA图文远程', desc: '远程电脑图文教程链接', path: '/payment-tutorials', icon: 'Document' }
+      { title: 'AAA图文远程', desc: '远程电脑图文教程链接', path: '/payment-tutorials', icon: 'Document' },
+      { title: '91卡券说明', desc: '91卡券账号格式、安装步骤（可含教程链接）与注意事项，支持拖拽排序', path: '/kaquan-guides', icon: 'Tickets' }
     ]
   },
   {

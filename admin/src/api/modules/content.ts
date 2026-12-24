@@ -7,6 +7,7 @@ export type ContentKey =
   | 'pict-cart-pages'
   | 'fanbox-stats-pages'
   | 'toolbox-card-platforms'
+  | 'kaquan-guides'
 
 export interface ContentRow {
   id: number

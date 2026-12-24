@@ -21,6 +21,7 @@ const routes: RouteRecordRaw[] = [
       // 链接与资料
       page('链接页管理', 'link-pages', () => import('@/views/Content/LinkPagesPage.vue')),
       page('AAA图文远程', 'payment-tutorials', () => import('@/views/Content/PaymentTutorialsPage.vue')),
+      page('91卡券说明', 'kaquan-guides', () => import('@/views/Content/KaquanGuidesPage.vue')),
       { path: 'platform-accounts', redirect: '/card-platforms' }, // 旧地址跳到「虚拟卡平台」
       // 资源池
       // 教程+话术（问答 / 教程 / 快捷语）；旧的教程池 / 话术池 / SKU 快捷话术已并入，旧地址跳到这里

@@ -380,6 +380,25 @@ class ToolboxCardPlatform(models.Model):
         return self.name
 
 
+class KaquanGuide(models.Model):
+    """91卡券说明：账号格式、安装/使用步骤（可含教程链接）与注意事项。"""
+
+    category = models.CharField(max_length=50, blank=True, default="", verbose_name="分类")
+    title = models.CharField(max_length=150, verbose_name="商品/账号名称")
+    account_format = models.CharField(max_length=500, blank=True, default="", verbose_name="账号格式")
+    steps = models.TextField(blank=True, default="", verbose_name="安装/使用步骤")
+    note = models.TextField(blank=True, default="", verbose_name="注意事项")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "91卡券说明"
+        verbose_name_plural = "91卡券说明"
+
+    def __str__(self) -> str:
+        return self.title
+
+
 class PaymentRecord(models.Model):
     channel = models.CharField(max_length=50, choices=PAYMENT_CHANNELS, verbose_name="收款渠道")
     order_count = models.PositiveIntegerField(default=0, verbose_name="订单数")

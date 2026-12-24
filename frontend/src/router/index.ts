@@ -226,6 +226,12 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         meta: { title: '远程电脑图文', icon: 'Document', navGroup: 4 }
       },
       {
+        path: 'kaquan-guides',
+        component: () => import('@/views/Xinhuo/KaquanGuidesPage.vue'),
+        name: 'KaquanGuides',
+        meta: { title: '91卡券说明', icon: 'Tickets', guestAllowed: true, navGroup: 4 }
+      },
+      {
         path: 'server-monitor',
         component: () => import('@/views/Xinhuo/ServerMonitorPage.vue'),
         name: 'ServerMonitor',
