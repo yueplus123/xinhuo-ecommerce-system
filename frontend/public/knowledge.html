@@ -81,7 +81,16 @@ a{color:var(--g)}
 .it .url{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it .ft{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .it .meta{font-size:12px;color:var(--faint)}
-.it.tut{border-left:4px solid var(--blue)}
+.it.tut{padding:0;gap:0;overflow:hidden;border:1.5px solid var(--line2);border-radius:9px;background:var(--card);box-shadow:none;transition:border-color .14s,box-shadow .14s}
+.it.tut:hover{border-color:var(--muted);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.it.tut .tut-top{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
+.it.tut .tut-top .q{font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.it.tut .tut-body{display:flex;flex:1;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 12px}
+.it.tut .tut-url{font-family:ui-monospace,'JetBrains Mono',Consolas,monospace;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;display:block}
+.it.tut .tut-url:hover{color:var(--blue)}
+.it.tut .tut-ops{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}
+.it.tut .tut-btn{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 11px;font-size:12px;border-radius:6px;border:1px solid var(--line2);background:var(--card);color:var(--ink2);text-decoration:none;cursor:pointer;transition:border-color .12s,color .12s,background .12s}
+.it.tut .tut-btn:hover{border-color:var(--muted);color:var(--ink);background:var(--soft)}
 .it .desc{font-size:13px;color:var(--muted);line-height:1.5}
 .it .body.clamp{max-height:7.4em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .more{border:none;background:none;color:var(--g);font-size:13px;cursor:pointer;padding:0;align-self:flex-start}
@@ -108,7 +117,7 @@ a{color:var(--g)}
 .k-format{background:color-mix(in srgb,#7c3aed 14%,transparent);color:#7c3aed}
 .ptag{font-size:12px;border-radius:5px;padding:1px 7px;background:var(--soft);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
 mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .grp{font-size:13px;font-weight:700;color:var(--muted);padding:4px 2px}
 
@@ -270,11 +279,12 @@ function itemHtml(e, opt){
       + '<div class="ft"><span class="spacer"></span><button class="btn sm primary" data-copy="'+e.id+'">复制格式</button></div></div>';
   }
   if (e.kind==='tutorial'){
-    var n=usedBy(e);
-    return '<div class="card it tut"><div class="hd">'+kp+'<div class="q">📄 '+hl(e.title)+'</div>'+where+'</div>'
+    return '<div class="card it tut"><div class="tut-top">'+kp+'<div class="q">'+hl(e.title)+'</div>'+(opt.showPlat?where:'')+'</div>'
+      + '<div class="tut-body">'
       + (e.content?'<div class="desc">'+hl(e.content)+'</div>':'')
-      + '<div class="url" title="'+esc(e.url)+'">🔗 '+esc(shortUrl(e.url))+'</div>'
-      + '<div class="ft"><span class="spacer"></span><button class="btn sm primary" data-copy="'+e.id+'">复制</button></div></div>';
+      + '<a class="tut-url" href="'+esc(e.url)+'" target="_blank" rel="noopener" title="'+esc(e.url)+'">'+esc(shortUrl(e.url))+'</a>'
+      + '<div class="tut-ops"><a class="tut-btn" href="'+esc(e.url)+'" target="_blank" rel="noopener">打开</a><button type="button" class="tut-btn" data-copy="'+e.id+'">复制</button></div>'
+      + '</div></div>';
   }
   var body='<div class="body">'+(q?highlight(e.content,q):linkify(e.content))+'</div>';
   var att=attOf(e), atth = att.length ? '<div class="att"><span class="lb">附带教程</span>'+att.map(function(t){ return '<a href="'+esc(t.url)+'" target="_blank" rel="noopener" title="'+esc(t.url)+'">📄 '+esc(t.title)+'</a>'; }).join('')+'</div>' : '';
