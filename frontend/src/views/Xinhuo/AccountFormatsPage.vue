@@ -1,0 +1,582 @@
+<script setup lang="ts">
+// CEO 专属「账号格式 & 交付话术」单页总览：
+// 与「教程+话术」共用同一张 KnowledgeEntry 表（kind = format / phrase），一处修改两边自动同步。
+import { computed, onMounted, reactive, ref } from 'vue'
+import {
+  ElButton,
+  ElDialog,
+  ElEmpty,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElMessage,
+  ElMessageBox,
+  ElOption,
+  ElRadioButton,
+  ElRadioGroup,
+  ElSelect,
+  ElSkeleton
+} from 'element-plus'
+import { ContentWrap } from '@/components/ContentWrap'
+import api from '@/api/xinhuo/client'
+
+defineOptions({ name: 'AccountFormats' })
+
+type PlatformItem = { id: number; name: string; status: string }
+type EntryKind = 'format' | 'phrase'
+type EntryItem = {
+  id: number
+  platform_id: number | null
+  kind: EntryKind
+  title: string
+  content: string
+  sort_order: number
+  updated_at?: number | null
+  updated_by?: string
+}
+
+const loading = ref(true)
+const platforms = ref<PlatformItem[]>([])
+const entries = ref<EntryItem[]>([])
+const canEdit = ref(false)
+const q = ref('')
+const kindFilter = ref<'all' | EntryKind>('all')
+
+// 弹窗状态
+const dialogOpen = ref(false)
+const saving = ref(false)
+const editingId = ref<number | null>(null)
+const form = reactive<{
+  platform_id: number | null
+  kind: EntryKind
+  title: string
+  content: string
+}>({
+  platform_id: null,
+  kind: 'format',
+  title: '',
+  content: ''
+})
+
+async function load() {
+  loading.value = true
+  try {
+    const { data } = await api.get('/knowledge/')
+    platforms.value = Array.isArray(data?.platforms) ? data.platforms : []
+    const all: any[] = Array.isArray(data?.entries) ? data.entries : []
+    entries.value = all.filter((e) => e.kind === 'format' || e.kind === 'phrase')
+    canEdit.value = !!data?.can_edit
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || e?.message || '加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+const platformMap = computed(() => {
+  const m = new Map<number, PlatformItem>()
+  for (const p of platforms.value) m.set(p.id, p)
+  return m
+})
+
+const sortedPlatforms = computed(() =>
+  [...platforms.value].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+)
+
+type SectionGroup = {
+  key: string
+  platform_id: number | null
+  platform_name: string
+  hasFormat: boolean
+  rows: EntryItem[]
+}
+
+const sections = computed<SectionGroup[]>(() => {
+  const kw = q.value.trim().toLowerCase()
+  const buckets = new Map<string, SectionGroup>()
+
+  for (const e of entries.value) {
+    if (kindFilter.value !== 'all' && e.kind !== kindFilter.value) continue
+    const pid = e.platform_id ?? null
+    const pname = pid === null ? '通用（所有平台）' : platformMap.value.get(pid)?.name || `平台 #${pid}`
+    if (kw) {
+      const hay = `${pname} ${e.title} ${e.content}`.toLowerCase()
+      if (!hay.includes(kw)) continue
+    }
+    const key = pid === null ? 'general' : String(pid)
+    let g = buckets.get(key)
+    if (!g) {
+      g = {
+        key,
+        platform_id: pid,
+        platform_name: pname,
+        hasFormat: false,
+        rows: []
+      }
+      buckets.set(key, g)
+    }
+    if (e.kind === 'format') g.hasFormat = true
+    g.rows.push(e)
+  }
+
+  const list = Array.from(buckets.values())
+  for (const g of list) {
+    // 同一平台卡片内：「账号格式」排在前面，「话术」紧随其后
+    g.rows.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'format' ? -1 : 1
+      return (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id
+    })
+  }
+
+  // 有账号格式的平台优先排在最上面，通用放最后，方便发号时一眼看到
+  list.sort((a, b) => {
+    if (a.platform_id === null && b.platform_id !== null) return 1
+    if (b.platform_id === null && a.platform_id !== null) return -1
+    if (a.hasFormat !== b.hasFormat) return a.hasFormat ? -1 : 1
+    return a.platform_name.localeCompare(b.platform_name, 'zh-CN')
+  })
+
+  return list
+})
+
+const totalCount = computed(() => sections.value.reduce((acc, s) => acc + s.rows.length, 0))
+
+function formatParts(raw: string) {
+  const text = String(raw || '').trim()
+  const lines = text.split(/\r?\n/)
+  const first = lines[0] || ''
+  const rest = lines.slice(1).join('\n').trim()
+  const parts = first.split(/\s*-{2,}\s*/).filter(Boolean)
+  return { parts: parts.length > 1 ? parts : [first], rest }
+}
+
+async function copyText(text: string, label: string) {
+  const val = String(text || '').trim()
+  if (!val) return
+  try {
+    await navigator.clipboard.writeText(val)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = val
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    document.body.removeChild(ta)
+  }
+  ElMessage.success(`已复制「${label}」`)
+}
+
+function openCreate(platformId: number | null = null, defaultKind: EntryKind = 'format') {
+  editingId.value = null
+  form.platform_id = platformId
+  form.kind = defaultKind
+  form.title = ''
+  form.content = ''
+  dialogOpen.value = true
+}
+
+function openEdit(item: EntryItem) {
+  editingId.value = item.id
+  form.platform_id = item.platform_id ?? null
+  form.kind = item.kind
+  form.title = item.title
+  form.content = item.content
+  dialogOpen.value = true
+}
+
+async function saveForm() {
+  const title = form.title.trim()
+  const content = form.content.trim()
+  if (!title) {
+    ElMessage.warning(form.kind === 'format' ? '请填写格式名称' : '请填写话术标题')
+    return
+  }
+  if (!content) {
+    ElMessage.warning(form.kind === 'format' ? '请填写账号格式内容' : '请填写话术内容')
+    return
+  }
+
+  saving.value = true
+  try {
+    const payload = {
+      platform_id: form.platform_id,
+      kind: form.kind,
+      title,
+      content
+    }
+    if (editingId.value) {
+      await api.patch(`/knowledge/${editingId.value}/`, payload)
+      ElMessage.success('已保存修改（已同步到教程+话术）')
+    } else {
+      await api.post('/knowledge/', payload)
+      ElMessage.success('已新增（已同步到教程+话术）')
+    }
+    dialogOpen.value = false
+    await load()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || e?.message || '保存失败')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removeItem(item: EntryItem) {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除「${item.title}」吗？删除后「教程+话术」对应条目也会同步移除。`,
+      '确认删除',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await api.delete(`/knowledge/${item.id}/`)
+    ElMessage.success('已删除')
+    await load()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || e?.message || '删除失败')
+  }
+}
+</script>
+
+<template>
+  <ContentWrap title="账号格式">
+    <div class="af-bar">
+      <div class="af-left">
+        <ElRadioGroup v-model="kindFilter" size="small">
+          <ElRadioButton value="all">全部</ElRadioButton>
+          <ElRadioButton value="format">仅看格式</ElRadioButton>
+          <ElRadioButton value="phrase">仅看话术</ElRadioButton>
+        </ElRadioGroup>
+        <span class="af-stat">{{ sections.length }} 个平台 · {{ totalCount }} 条（与教程+话术实时同步）</span>
+      </div>
+      <div class="af-right">
+        <ElInput
+          v-model="q"
+          clearable
+          placeholder="搜平台、格式或话术…"
+          class="af-search"
+        />
+        <ElButton v-if="canEdit" type="primary" @click="openCreate(null, 'format')">
+          + 新增账号格式 / 话术
+        </ElButton>
+      </div>
+    </div>
+
+    <ElSkeleton v-if="loading" :rows="6" animated />
+
+    <ElEmpty v-else-if="!sections.length" description="暂无匹配的账号格式或话术" />
+
+    <div v-else class="af-grid">
+      <section v-for="sec in sections" :key="sec.key" class="af-card">
+        <header class="af-card-head">
+          <div class="af-card-hl">
+            <span class="af-plat">{{ sec.platform_name }}</span>
+            <span class="af-cnt">{{ sec.rows.length }} 条</span>
+          </div>
+          <ElButton
+            v-if="canEdit"
+            link
+            type="primary"
+            size="small"
+            @click="openCreate(sec.platform_id, 'format')"
+          >
+            + 添一条
+          </ElButton>
+        </header>
+
+        <div class="af-rows">
+          <div v-for="item in sec.rows" :key="item.id" class="af-row">
+            <div class="af-row-top">
+              <div class="af-row-tl">
+                <span class="af-tag" :class="item.kind === 'format' ? 'is-fmt' : 'is-phr'">
+                  {{ item.kind === 'format' ? '格式' : '话术' }}
+                </span>
+                <span class="af-title">{{ item.title }}</span>
+              </div>
+              <div class="af-ops">
+                <ElButton
+                  link
+                  type="primary"
+                  size="small"
+                  @click="copyText(item.content, item.title)"
+                >
+                  复制
+                </ElButton>
+                <ElButton
+                  v-if="canEdit"
+                  link
+                  size="small"
+                  @click="openEdit(item)"
+                >
+                  编辑
+                </ElButton>
+                <ElButton
+                  v-if="canEdit"
+                  link
+                  type="danger"
+                  size="small"
+                  @click="removeItem(item)"
+                >
+                  删除
+                </ElButton>
+              </div>
+            </div>
+
+            <!-- 账号格式高亮展示（点击直接复制） -->
+            <div
+              v-if="item.kind === 'format'"
+              class="af-fmt-box"
+              title="点击直接复制"
+              @click="copyText(item.content, item.title)"
+            >
+              <template v-for="(part, idx) in formatParts(item.content).parts" :key="idx">
+                <span v-if="idx" class="af-sep">----</span><b>{{ part }}</b>
+              </template>
+              <div v-if="formatParts(item.content).rest" class="af-fmt-rest">
+                {{ formatParts(item.content).rest }}
+              </div>
+            </div>
+
+            <!-- 配套交付 / 售后话术 -->
+            <div v-else class="af-phrase">{{ item.content }}</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 新增 / 编辑弹窗 -->
+    <ElDialog
+      v-model="dialogOpen"
+      :title="editingId ? '编辑账号格式 / 话术' : '新增账号格式 / 话术'"
+      width="520px"
+      destroy-on-close
+    >
+      <ElForm label-position="top">
+        <ElFormItem label="类型">
+          <ElRadioGroup v-model="form.kind">
+            <ElRadioButton value="format">账号格式</ElRadioButton>
+            <ElRadioButton value="phrase">交付 / 售后话术</ElRadioButton>
+          </ElRadioGroup>
+        </ElFormItem>
+        <ElFormItem label="所属平台（保存后自动同步到「教程+话术」对应平台）">
+          <ElSelect
+            v-model="form.platform_id"
+            filterable
+            clearable
+            placeholder="留空则为「通用（所有平台）」"
+            style="width: 100%"
+          >
+            <ElOption :value="null" label="通用（所有平台）" />
+            <ElOption
+              v-for="p in sortedPlatforms"
+              :key="p.id"
+              :value="p.id"
+              :label="p.name"
+            />
+          </ElSelect>
+        </ElFormItem>
+        <ElFormItem :label="form.kind === 'format' ? '格式标题' : '话术标题'">
+          <ElInput
+            v-model="form.title"
+            :placeholder="form.kind === 'format' ? '例如：独享苹果id格式' : '例如：账号交付注意'"
+          />
+        </ElFormItem>
+        <ElFormItem :label="form.kind === 'format' ? '账号格式内容（支持 ---- 分段高亮）' : '话术正文'">
+          <ElInput
+            v-model="form.content"
+            type="textarea"
+            :rows="5"
+            :placeholder="
+              form.kind === 'format'
+                ? '账号----密码----辅助邮箱----2FA码\n可换行补充登录地址或使用说明'
+                : '输入发给客户的交付或售后话术…'
+            "
+          />
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <ElButton @click="dialogOpen = false">取消</ElButton>
+        <ElButton type="primary" :loading="saving" @click="saveForm">保存</ElButton>
+      </template>
+    </ElDialog>
+  </ContentWrap>
+</template>
+
+<style scoped>
+.af-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.af-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.af-stat {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.af-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.af-search {
+  width: 240px;
+}
+
+.af-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.af-card {
+  background: var(--el-bg-color);
+  border: 1.5px solid var(--el-border-color-dark);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.af-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--el-color-primary-light-9);
+  border-bottom: 1px solid var(--el-color-primary-light-7);
+}
+.af-card-hl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.af-plat {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-cnt {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+}
+
+.af-rows {
+  padding: 4px 14px 8px;
+}
+.af-row {
+  padding: 10px 0;
+  border-top: 1px dashed var(--el-border-color-lighter);
+}
+.af-row:first-child {
+  border-top: none;
+}
+.af-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.af-row-tl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.af-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  flex: none;
+}
+.af-tag.is-fmt {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+.af-tag.is-phr {
+  background: var(--el-color-success-light-9);
+  color: var(--el-color-success);
+}
+.af-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-ops {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.af-fmt-box {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  padding: 8px 10px;
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  word-break: break-all;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+.af-fmt-box:hover {
+  border-color: var(--el-color-primary);
+}
+.af-fmt-box b {
+  color: var(--el-color-primary);
+  font-weight: 700;
+}
+.af-sep {
+  color: var(--el-text-color-secondary);
+  margin: 0 3px;
+}
+.af-fmt-rest {
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--el-text-color-regular);
+  white-space: pre-wrap;
+}
+
+.af-phrase {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--el-text-color-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 960px) {
+  .af-grid {
+    grid-template-columns: 1fr;
+  }
+  .af-search {
+    width: 100%;
+  }
+}
+</style>

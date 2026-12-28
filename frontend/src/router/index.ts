@@ -283,6 +283,17 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         }
       },
       {
+        path: 'account-formats',
+        component: () => import('@/views/Xinhuo/AccountFormatsPage.vue'),
+        name: 'AccountFormats',
+        meta: {
+          title: '账号格式',
+          icon: 'Key',
+          requiresCeo: true,
+          navGroup: 6
+        }
+      },
+      {
         path: 'personal/personal-center',
         redirect: '/profile',
         name: 'PersonalCenterRedirect',
