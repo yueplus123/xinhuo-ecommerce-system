@@ -483,7 +483,8 @@ onMounted(load)
   gap: 6px;
   padding: 6px 10px;
   font-size: 13px;
-  color: var(--el-text-color-regular);
+  font-weight: 500;
+  color: var(--el-text-color-primary);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -496,15 +497,15 @@ onMounted(load)
 .kb-pbtn.on {
   background: var(--el-color-primary-light-9);
   color: var(--el-color-primary);
-  font-weight: 600;
+  font-weight: 700;
 }
 .kb-pbtn.none {
-  color: var(--el-text-color-placeholder);
+  color: var(--el-text-color-secondary);
 }
 .kb-pbtn i {
   font-style: normal;
-  font-size: 11px;
-  color: var(--el-text-color-placeholder);
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 .kb-pbtn.on i {
   color: var(--el-color-primary);
@@ -622,8 +623,8 @@ onMounted(load)
   min-width: 0;
 }
 .kb-card-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.45;
   color: var(--el-text-color-primary);
   word-break: break-word;
@@ -668,9 +669,9 @@ onMounted(load)
 .kb-content {
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.65;
-  color: var(--el-text-color-regular);
+  color: var(--el-text-color-primary);
 }
 .kb-content a {
   color: var(--el-color-primary);

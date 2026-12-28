@@ -178,7 +178,7 @@ export default defineComponent({
       margin-right: 10px;
       vertical-align: middle;
       color: inherit;
-      opacity: 0.82;
+      opacity: 0.9;
       transition: color 0.15s ease, opacity 0.15s ease;
       width: 18px !important;
       height: 18px !important;
@@ -201,16 +201,16 @@ export default defineComponent({
       line-height: 40px !important;
       padding: 0 12px !important;
       box-sizing: border-box;
-      color: var(--el-text-color-regular) !important;
+      color: var(--el-text-color-primary) !important;
       background-color: transparent !important;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       transition:
         background-color 0.15s ease,
         color 0.15s ease;
 
       &:hover {
-        color: var(--el-text-color-primary) !important;
+        color: var(--el-color-primary) !important;
         background-color: var(--el-fill-color-light) !important;
 
         .v-menu__icon {

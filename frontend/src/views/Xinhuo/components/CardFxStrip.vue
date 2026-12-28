@@ -253,8 +253,9 @@ onMounted(load)
 .fx-it .j {
   font-family: var(--mono);
   font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  color: var(--ink2);
   white-space: nowrap;
 }
 

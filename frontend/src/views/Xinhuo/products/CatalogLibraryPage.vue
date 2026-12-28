@@ -750,15 +750,15 @@ onBeforeUnmount(() => {
   border-radius: 8px;
 }
 .side-h {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--el-text-color-regular);
   padding: 4px 10px;
 }
 .side-lt {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--el-text-color-placeholder);
+  color: var(--el-text-color-secondary);
   padding: 6px 10px 2px;
 }
 .side-sep {
@@ -773,7 +773,8 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 5px 10px;
   font-size: 13px;
-  color: var(--el-text-color-regular);
+  font-weight: 500;
+  color: var(--el-text-color-primary);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -787,8 +788,8 @@ onBeforeUnmount(() => {
 }
 .side-btn i {
   font-style: normal;
-  font-size: 11px;
-  color: var(--el-text-color-placeholder);
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 .side-btn:hover {
   background: var(--el-fill-color-light);
@@ -828,8 +829,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  background: var(--el-fill-color-light);
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  background: var(--el-color-primary-light-9);
+  border-bottom: 1px solid var(--el-color-primary-light-7);
   border-radius: 7.5px 7.5px 0 0;
 }
 .pcard-title {
@@ -840,8 +841,8 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .pn {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   color: var(--el-text-color-primary);
 }
 .purl {
@@ -904,7 +905,7 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .col-biz {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--el-text-color-primary);
 }
 .col-sku {
@@ -912,10 +913,11 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  color: var(--el-text-color-regular);
+  font-weight: 500;
+  color: var(--el-text-color-primary);
 }
 .arrow {
-  color: var(--el-text-color-placeholder);
+  color: var(--el-text-color-secondary);
   font-size: 12px;
 }
 .sku-row.open .arrow {
@@ -927,13 +929,13 @@ onBeforeUnmount(() => {
 }
 .col-pr.num {
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--el-color-primary);
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--xh-price-color, #d9381e);
 }
 .col-pr.text {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--el-color-primary);
   white-space: normal;
 }
@@ -1028,8 +1030,8 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 .tiers td.p {
-  color: var(--el-color-primary);
-  font-weight: 700;
+  color: var(--xh-price-color, #d9381e);
+  font-weight: 800;
   white-space: nowrap;
 }
 .shots {

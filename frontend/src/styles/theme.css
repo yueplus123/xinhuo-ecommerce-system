@@ -14,6 +14,15 @@
   --font-heading: var(--font-body);
   --font-mono:
     ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* 亮色模式文字加深一档，消除 Element Plus 默认偏灰发虚的感觉 */
+  --el-text-color-primary: #1f2937;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #64748b;
+  --el-text-color-placeholder: #94a3b8;
+
+  /* 价格醒目强调色（与橙红新 Logo 呼应） */
+  --xh-price-color: #d9381e;
 }
 
 html,
@@ -241,4 +250,5 @@ html.dark {
   --ui-danger-bg2: #4a1d20;
   --ui-danger-fg: #ff7b72;
   --ui-ok-bg: #0f2a1a;
+  --xh-price-color: #ff785a;
 }
