@@ -13,12 +13,6 @@ const showFull = ref(true)
 
 const title = computed(() => appStore.getTitle)
 
-/** 折叠时用简称，避免去掉图标后侧栏顶栏空白 */
-const shortTitle = computed(() => {
-  const t = String(title.value || '薪火')
-  return t.slice(0, 2)
-})
-
 const layout = computed(() => appStore.getLayout)
 
 const collapse = computed(() => appStore.getCollapse)
@@ -51,28 +45,20 @@ watch(
 </script>
 
 <template>
-  <!-- 对齐 vue-element-admin：侧栏 Logo 区 width:100% + 居中占满顶栏 -->
   <div :class="[prefixCls, 'xinhuo-logo-wrap']">
     <router-link
       :class="[
         `${prefixCls}__link`,
         layout !== 'classic' ? `${prefixCls}__Top` : '',
-        'xinhuo-logo-link'
+        'xinhuo-logo-link',
+        { 'is-collapsed': !showFull }
       ]"
       to="/"
       :title="title"
     >
-      <h1
-        :class="[
-          'xinhuo-logo-title',
-          showFull ? 'is-full' : 'is-collapsed',
-          {
-            'is-classic': layout === 'classic',
-            'is-top': layout === 'topLeft' || layout === 'top' || layout === 'cutMenu'
-          }
-        ]"
-      >
-        {{ showFull ? title : shortTitle }}
+      <img src="/logo.png" :alt="title" class="xinhuo-logo-img" />
+      <h1 v-if="showFull" class="xinhuo-logo-title">
+        {{ title }}
       </h1>
     </router-link>
   </div>
@@ -83,47 +69,46 @@ watch(
   width: 100%;
   height: var(--logo-height);
   overflow: hidden;
+  border-bottom: 1px solid var(--logo-border-color, var(--el-border-color-lighter));
+  box-sizing: border-box;
 }
 
 .xinhuo-logo-link {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 10px;
   width: 100%;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 16px;
   text-decoration: none;
   box-sizing: border-box;
+
+  &.is-collapsed {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.xinhuo-logo-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .xinhuo-logo-title {
   margin: 0;
-  width: 100%;
-  text-align: center;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: var(--logo-height);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   user-select: none;
-  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Avenir, Helvetica, Arial, sans-serif;
-
-  &.is-full {
-    font-size: 20px;
-  }
-
-  &.is-collapsed {
-    font-size: 16px;
-    letter-spacing: 0;
-  }
-
-  &.is-classic {
-    color: #059669;
-  }
-
-  &.is-top {
-    color: #059669;
-  }
+  color: var(--logo-title-text-color, var(--el-text-color-primary));
+  font-family: var(--font-heading, 'PingFang SC', 'Microsoft YaHei', sans-serif);
 }
 </style>

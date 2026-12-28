@@ -209,49 +209,6 @@ html.dark .el-card__header {
   font-weight: 600;
 }
 
-/* ---------- 侧栏分组配色：6 组，同组同色（pict加购物车 与 fanbox账号管理 同属第 3 组） ---------- */
-:root {
-  --nav-g1-bg: #eef5ff;
-  --nav-g1-bg-active: #d0e2ff;
-  --nav-g1-fg: #3b5bdb;
-  --nav-g2-bg: #eefbf3;
-  --nav-g2-bg-active: #d3f9d8;
-  --nav-g2-fg: #2f9e44;
-  --nav-g3-bg: #fff8e8;
-  --nav-g3-bg-active: #ffe8a3;
-  --nav-g3-fg: #b98900;
-  --nav-g4-bg: #e8f7fb;
-  --nav-g4-bg-active: #c5f6fa;
-  --nav-g4-fg: #0c8599;
-  --nav-g5-bg: #f4f6f8;
-  --nav-g5-bg-active: #dee2e6;
-  --nav-g5-fg: #495057;
-  --nav-g6-bg: #f8f0fc;
-  --nav-g6-bg-active: #eebefa;
-  --nav-g6-fg: #9c36b5;
-}
-
-html.dark {
-  --nav-g1-bg: #12233f;
-  --nav-g1-bg-active: #1b3a6b;
-  --nav-g1-fg: #79c0ff;
-  --nav-g2-bg: #0f2a1a;
-  --nav-g2-bg-active: #16391f;
-  --nav-g2-fg: #56d364;
-  --nav-g3-bg: #2d2208;
-  --nav-g3-bg-active: #3d2e0a;
-  --nav-g3-fg: #e3b341;
-  --nav-g4-bg: #0b2a30;
-  --nav-g4-bg-active: #0f3a42;
-  --nav-g4-fg: #56d4dd;
-  --nav-g5-bg: #161b22;
-  --nav-g5-bg-active: #21262d;
-  --nav-g5-fg: #9198a1;
-  --nav-g6-bg: #271a3a;
-  --nav-g6-bg-active: #35224f;
-  --nav-g6-fg: #d2a8ff;
-}
-
 /* ---------- 页面通用语义色：亮色保持各页面原有取值，暗色换成 GitHub 暗色 ----------
  * 页面样式里用 var(--ui-xxx, <原亮色值>)：未定义变量时（亮色）仍是原来的值，所以亮色外观不变。 */
 html.dark {

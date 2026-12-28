@@ -172,16 +172,17 @@ export default defineComponent({
     width: 100% !important;
     border-right: none;
     background-color: transparent !important;
-    padding: 0 0 12px;
+    padding: 4px 0 12px;
 
     .v-menu__icon {
-      margin-right: 12px;
+      margin-right: 10px;
       vertical-align: middle;
-      color: #5c7cfa;
-      transition: color 0.15s ease;
-      width: 20px !important;
-      height: 20px !important;
-      font-size: 20px !important;
+      color: inherit;
+      opacity: 0.82;
+      transition: color 0.15s ease, opacity 0.15s ease;
+      width: 18px !important;
+      height: 18px !important;
+      font-size: 18px !important;
       flex-shrink: 0;
 
       svg {
@@ -192,113 +193,70 @@ export default defineComponent({
 
     .@{elNamespace}-menu-item,
     .@{elNamespace}-sub-menu__title {
-      border-radius: 10px;
-      margin: 4px 12px;
-      width: calc(100% - 24px);
-      height: 44px !important;
-      line-height: 44px !important;
-      padding: 0 14px !important;
+      position: relative;
+      border-radius: 6px;
+      margin: 2px 8px;
+      width: calc(100% - 16px);
+      height: 40px !important;
+      line-height: 40px !important;
+      padding: 0 12px !important;
       box-sizing: border-box;
-      color: var(--left-menu-text-color) !important;
+      color: var(--el-text-color-regular) !important;
       background-color: transparent !important;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 500;
       transition:
         background-color 0.15s ease,
         color 0.15s ease;
+
+      &:hover {
+        color: var(--el-text-color-primary) !important;
+        background-color: var(--el-fill-color-light) !important;
+
+        .v-menu__icon {
+          opacity: 1;
+        }
+      }
     }
 
-    // 侧栏分组：浅色底 + 同组文字色，组间留白
-    // 选中态参考 Gutenberg / shadcn：加深同色背景 + 加粗，不改字色以免混淆分组
+    // 分组间保留一条素雅细分割线，去掉彩虹色块
     .@{elNamespace}-menu-item.nav-group-start,
     .@{elNamespace}-sub-menu.nav-group-start > .@{elNamespace}-sub-menu__title {
       margin-top: 14px !important;
-    }
 
-    // 6 组颜色全部走 CSS 变量（--nav-g{n}-bg / -bg-active / -fg），亮色 / 暗色的具体色值在 styles/theme.css。
-    // 这里只写一份规则：新增分组只需在 theme.css 加变量，切换暗色也不会再有选择器优先级之争。
-    .nav-group-rule(@n) {
-      .@{elNamespace}-menu-item.nav-group-@{n},
-      .@{elNamespace}-sub-menu.nav-group-@{n} > .@{elNamespace}-sub-menu__title {
-        background-color: var(~'--nav-g@{n}-bg') !important;
-        color: var(~'--nav-g@{n}-fg') !important;
-        .v-menu__icon {
-          color: var(~'--nav-g@{n}-fg') !important;
-        }
+      &::before {
+        content: '';
+        position: absolute;
+        top: -7px;
+        left: 6px;
+        right: 6px;
+        height: 1px;
+        background-color: var(--el-border-color-lighter);
+        pointer-events: none;
       }
-      .@{elNamespace}-menu-item.nav-group-@{n}.is-active,
-      .@{elNamespace}-menu-item.nav-group-@{n}:hover,
-      .@{elNamespace}-sub-menu.nav-group-@{n}.is-active > .@{elNamespace}-sub-menu__title,
-      .@{elNamespace}-sub-menu.nav-group-@{n} > .@{elNamespace}-sub-menu__title:hover {
-        background-color: var(~'--nav-g@{n}-bg-active') !important;
-        color: var(~'--nav-g@{n}-fg') !important;
-        box-shadow:
-          inset 3px 0 0 var(~'--nav-g@{n}-fg'),
-          inset -3px 0 0 var(~'--nav-g@{n}-fg');
-        .v-menu__icon {
-          color: var(~'--nav-g@{n}-fg') !important;
-        }
-      }
-    }
-    .nav-group-rule(1);
-    .nav-group-rule(2);
-    .nav-group-rule(3);
-    .nav-group-rule(4);
-    .nav-group-rule(5);
-    .nav-group-rule(6);
-
-    .@{elNamespace}-menu-item.nav-group-1.is-active,
-    .@{elNamespace}-menu-item.nav-group-2.is-active,
-    .@{elNamespace}-menu-item.nav-group-3.is-active,
-    .@{elNamespace}-menu-item.nav-group-4.is-active,
-    .@{elNamespace}-menu-item.nav-group-5.is-active,
-    .@{elNamespace}-menu-item.nav-group-6.is-active {
-      font-weight: 700;
     }
 
     .@{elNamespace}-sub-menu__icon-arrow {
-      color: #adb5bd !important;
+      color: var(--el-text-color-secondary) !important;
       font-size: 12px;
       margin-top: -6px;
-      right: 14px;
+      right: 12px;
     }
 
-    // 未分组项：沿用原选中/悬停
-    .is-active:not([class*='nav-group-']) {
-      & > .@{elNamespace}-sub-menu__title {
-        color: var(--left-menu-text-active-color) !important;
-        background-color: var(--left-menu-bg-active-color) !important;
-
-        .v-menu__icon {
-          color: var(--left-menu-text-active-color);
-        }
-      }
-    }
-
-    .@{elNamespace}-sub-menu:not([class*='nav-group-']) > .@{elNamespace}-sub-menu__title,
-    .@{elNamespace}-menu-item:not([class*='nav-group-']) {
-      &:hover {
-        color: var(--left-menu-text-active-color) !important;
-        background-color: var(--left-menu-bg-active-color) !important;
-
-        .v-menu__icon {
-          color: var(--left-menu-text-active-color);
-        }
-      }
-    }
-
-    .@{elNamespace}-menu-item.is-active:not([class*='nav-group-']) {
-      position: relative;
-      color: var(--left-menu-text-active-color) !important;
-      background-color: var(--left-menu-bg-active-color) !important;
+    .@{elNamespace}-sub-menu.is-active > .@{elNamespace}-sub-menu__title,
+    .@{elNamespace}-menu-item.is-active {
+      color: var(--el-color-primary) !important;
+      background-color: var(--el-color-primary-light-9) !important;
       font-weight: 600;
+      box-shadow: inset 3px 0 0 var(--el-color-primary);
 
       .v-menu__icon {
-        color: var(--left-menu-text-active-color);
+        color: var(--el-color-primary) !important;
+        opacity: 1;
       }
 
       &:hover {
-        background-color: var(--left-menu-bg-active-color) !important;
+        background-color: var(--el-color-primary-light-9) !important;
       }
     }
 
@@ -312,7 +270,7 @@ export default defineComponent({
       }
 
       .@{elNamespace}-menu-item {
-        padding-left: 46px !important;
+        padding-left: 42px !important;
       }
     }
   }
@@ -321,10 +279,22 @@ export default defineComponent({
   :deep(.@{elNamespace}-menu--collapse) {
     width: var(--left-menu-min-width);
 
+    .@{elNamespace}-menu-item,
+    .@{elNamespace}-sub-menu__title {
+      margin: 2px 6px;
+      width: calc(100% - 12px);
+      padding: 0 !important;
+      justify-content: center;
+
+      .v-menu__icon {
+        margin-right: 0;
+      }
+    }
+
     & > .is-active,
     & > .is-active > .@{elNamespace}-sub-menu__title {
       position: relative;
-      background-color: var(--left-menu-collapse-bg-active-color) !important;
+      background-color: var(--el-color-primary-light-9) !important;
     }
   }
 
