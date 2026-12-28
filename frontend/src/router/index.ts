@@ -180,19 +180,6 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         meta: { title: 'pict加购物车', icon: 'ShoppingCart', navGroup: 3 }
       },
       {
-        // 外链菜单：点击直接在新标签页打开 fanbox 账号管理，不进入站内页面
-        path: 'fanbox-account-link',
-        component: { render: () => null },
-        name: 'FanboxAccountLink',
-        meta: {
-          title: 'fanbox账号管理',
-          icon: 'User',
-          navGroup: 3,
-          noTagsView: true,
-          externalUrl: 'https://fanbox.xinhuo.cloud/dashboard'
-        }
-      },
-      {
         // 旧地址「平台账号密码」跳到独立「虚拟卡平台」页
         path: 'platform-accounts',
         redirect: '/card-platforms',
@@ -224,12 +211,6 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         component: () => import('@/views/Xinhuo/TutorialsPage.vue'),
         name: 'PaymentTutorials',
         meta: { title: '远程电脑图文', icon: 'Document', navGroup: 4 }
-      },
-      {
-        path: 'kaquan-guides',
-        component: () => import('@/views/Xinhuo/KaquanGuidesPage.vue'),
-        name: 'KaquanGuides',
-        meta: { title: '91卡券说明', icon: 'Tickets', guestAllowed: true, navGroup: 4 }
       },
       {
         path: 'server-monitor',
