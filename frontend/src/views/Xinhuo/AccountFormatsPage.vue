@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // CEO 专属「账号格式 & 交付话术」单页总览：
 // 与「教程+话术」共用同一张 KnowledgeEntry 表（kind = format / phrase），一处修改两边自动同步。
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import {
   ElButton,
   ElDialog,
@@ -46,6 +46,8 @@ const kindFilter = ref<'all' | EntryKind>('all')
 const dialogOpen = ref(false)
 const saving = ref(false)
 const editingId = ref<number | null>(null)
+const editorTab = ref<'write' | 'preview'>('write')
+const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const form = reactive<{
   platform_id: number | null
   kind: EntryKind
@@ -57,6 +59,114 @@ const form = reactive<{
   title: '',
   content: ''
 })
+
+type ToolItem = {
+  label: string
+  insert?: string
+  key?: string
+  title: string
+  primary?: boolean
+  action?: 'autonum'
+}
+
+const FORMAT_TOOLS: ToolItem[] = [
+  { label: '----', insert: '----', key: 'Alt+-', title: '插入分隔符 ----（快捷键 Alt + -）', primary: true },
+  { label: '账号', insert: '账号', title: '快速插入「账号」' },
+  { label: '密码', insert: '密码', title: '快速插入「密码」' },
+  { label: '邮箱', insert: '邮箱', title: '快速插入「邮箱」' },
+  { label: '辅助邮箱', insert: '辅助邮箱', title: '快速插入「辅助邮箱」' },
+  { label: '辅助邮箱密码', insert: '辅助邮箱密码', title: '快速插入「辅助邮箱密码」' },
+  { label: '2FA码', insert: '2FA码', title: '快速插入「2FA码」' }
+]
+
+const PHRASE_TOOLS: ToolItem[] = [
+  { label: '1️⃣', insert: '1️⃣ ', key: 'Alt+1', title: '插入 1️⃣（快捷键 Alt + 1）' },
+  { label: '2️⃣', insert: '2️⃣ ', key: 'Alt+2', title: '插入 2️⃣（快捷键 Alt + 2）' },
+  { label: '3️⃣', insert: '3️⃣ ', key: 'Alt+3', title: '插入 3️⃣（快捷键 Alt + 3）' },
+  { label: '🔗', insert: '🔗 ', key: 'Alt+L', title: '插入 🔗（快捷键 Alt + L）' },
+  { label: '一键编号', action: 'autonum', title: '给当前每行自动加上 1️⃣ 2️⃣ 3️⃣' }
+]
+
+const currentTools = computed(() => (form.kind === 'format' ? FORMAT_TOOLS : PHRASE_TOOLS))
+
+function insertAtCursor(text: string) {
+  if (editorTab.value !== 'write') editorTab.value = 'write'
+  nextTick(() => {
+    const el = textareaRef.value
+    if (!el) {
+      form.content += text
+      return
+    }
+    const start = el.selectionStart ?? form.content.length
+    const end = el.selectionEnd ?? form.content.length
+    const val = form.content
+    form.content = val.slice(0, start) + text + val.slice(end)
+    const pos = start + text.length
+    nextTick(() => {
+      el.focus()
+      el.setSelectionRange(pos, pos)
+    })
+  })
+}
+
+function autoNumberLines() {
+  if (editorTab.value !== 'write') editorTab.value = 'write'
+  const nums = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣']
+  const lines = form.content.split(/\r?\n/)
+  let idx = 0
+  form.content = lines
+    .map((line) => {
+      const clean = line.replace(/^\s*([1-9]️⃣|[1-9][.、])\s*/, '').trim()
+      if (!clean) return ''
+      const icon = nums[idx] || `${idx + 1}.`
+      idx++
+      return `${icon} ${clean}`
+    })
+    .join('\n')
+  nextTick(() => textareaRef.value?.focus())
+}
+
+function onToolClick(tool: ToolItem) {
+  if (tool.action === 'autonum') autoNumberLines()
+  else if (tool.insert) insertAtCursor(tool.insert)
+}
+
+function onEditorKeydown(e: KeyboardEvent) {
+  if (!e.altKey) return
+  if (form.kind === 'format' && (e.key === '-' || e.code === 'Minus')) {
+    e.preventDefault()
+    insertAtCursor('----')
+  } else if (form.kind === 'phrase') {
+    if (e.key === '1') {
+      e.preventDefault()
+      insertAtCursor('1️⃣ ')
+    } else if (e.key === '2') {
+      e.preventDefault()
+      insertAtCursor('2️⃣ ')
+    } else if (e.key === '3') {
+      e.preventDefault()
+      insertAtCursor('3️⃣ ')
+    } else if (e.key.toLowerCase() === 'l') {
+      e.preventDefault()
+      insertAtCursor('🔗 ')
+    }
+  }
+}
+
+function splitLinks(raw: string): Array<{ type: 'text' | 'link'; value: string }> {
+  const text = String(raw || '')
+  const urlRe = /(https?:\/\/[^\s<>"，。；;]+)/g
+  const out: Array<{ type: 'text' | 'link'; value: string }> = []
+  let last = 0
+  let m: RegExpExecArray | null
+  while ((m = urlRe.exec(text)) !== null) {
+    if (m.index > last) out.push({ type: 'text', value: text.slice(last, m.index) })
+    out.push({ type: 'link', value: m[0] })
+    last = m.index + m[0].length
+  }
+  if (last < text.length) out.push({ type: 'text', value: text.slice(last) })
+  return out
+}
 
 async function load() {
   loading.value = true
@@ -173,6 +283,7 @@ async function copyText(text: string, label: string) {
 
 function openCreate(platformId: number | null = null, defaultKind: EntryKind = 'format') {
   editingId.value = null
+  editorTab.value = 'write'
   form.platform_id = platformId
   form.kind = defaultKind
   form.title = ''
@@ -182,6 +293,7 @@ function openCreate(platformId: number | null = null, defaultKind: EntryKind = '
 
 function openEdit(item: EntryItem) {
   editingId.value = item.id
+  editorTab.value = 'write'
   form.platform_id = item.platform_id ?? null
   form.kind = item.kind
   form.title = item.title
@@ -355,7 +467,7 @@ async function removeItem(item: EntryItem) {
     <ElDialog
       v-model="dialogOpen"
       :title="editingId ? '编辑账号格式 / 话术' : '新增账号格式 / 话术'"
-      width="520px"
+      width="620px"
       destroy-on-close
     >
       <ElForm label-position="top">
@@ -389,16 +501,95 @@ async function removeItem(item: EntryItem) {
           />
         </ElFormItem>
         <ElFormItem :label="form.kind === 'format' ? '账号格式内容（支持 ---- 分段高亮）' : '话术正文'">
-          <ElInput
-            v-model="form.content"
-            type="textarea"
-            :rows="5"
-            :placeholder="
-              form.kind === 'format'
-                ? '账号----密码----辅助邮箱----2FA码\n可换行补充登录地址或使用说明'
-                : '输入发给客户的交付或售后话术…'
-            "
-          />
+          <!-- GitHub 风格编辑器：编辑/预览 + 快捷符号栏 + 快捷键提示 -->
+          <div class="gh-editor">
+            <div class="gh-toolbar">
+              <div class="gh-tabs">
+                <button
+                  type="button"
+                  class="gh-tab"
+                  :class="{ active: editorTab === 'write' }"
+                  @click="editorTab = 'write'"
+                >
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  class="gh-tab"
+                  :class="{ active: editorTab === 'preview' }"
+                  @click="editorTab = 'preview'"
+                >
+                  预览效果
+                </button>
+              </div>
+              <div class="gh-tools">
+                <button
+                  v-for="(tool, idx) in currentTools"
+                  :key="idx"
+                  type="button"
+                  class="gh-chip"
+                  :class="{ primary: tool.primary }"
+                  :title="tool.title"
+                  @click="onToolClick(tool)"
+                >
+                  <span>{{ tool.label }}</span>
+                  <kbd v-if="tool.key" class="gh-kbd">{{ tool.key }}</kbd>
+                </button>
+              </div>
+            </div>
+
+            <div v-show="editorTab === 'write'" class="gh-body">
+              <textarea
+                ref="textareaRef"
+                v-model="form.content"
+                rows="6"
+                class="gh-textarea"
+                :class="{ mono: form.kind === 'format' }"
+                :placeholder="
+                  form.kind === 'format'
+                    ? '点上方按钮或按 Alt+- 插入 ----，例如：账号----密码----辅助邮箱----2FA码\n可换行补充登录地址或使用说明'
+                    : '点上方按钮或按 Alt+1/2/3/L 插入 1️⃣2️⃣3️⃣🔗，输入发给客户的交付或售后话术…'
+                "
+                @keydown="onEditorKeydown"
+              ></textarea>
+            </div>
+
+            <div v-show="editorTab === 'preview'" class="gh-preview">
+              <div v-if="!form.content.trim()" class="gh-empty">暂无内容可预览</div>
+              <div v-else-if="form.kind === 'format'" class="af-fmt-box">
+                <template v-for="(part, idx) in formatParts(form.content).parts" :key="idx">
+                  <span v-if="idx" class="af-sep">----</span><b>{{ part }}</b>
+                </template>
+                <div v-if="formatParts(form.content).rest" class="af-fmt-rest">
+                  {{ formatParts(form.content).rest }}
+                </div>
+              </div>
+              <div v-else class="af-phrase">
+                <template v-for="(seg, idx) in splitLinks(form.content)" :key="idx">
+                  <a
+                    v-if="seg.type === 'link'"
+                    :href="seg.value"
+                    target="_blank"
+                    rel="noopener"
+                    class="gh-link"
+                  >
+                    {{ seg.value }}
+                  </a>
+                  <span v-else>{{ seg.value }}</span>
+                </template>
+              </div>
+            </div>
+
+            <div class="gh-foot">
+              <span v-if="form.kind === 'format'">
+                快捷键：<kbd class="gh-kbd">Alt + -</kbd> 插入 <b>----</b>
+              </span>
+              <span v-else>
+                快捷键：<kbd class="gh-kbd">Alt+1</kbd> 1️⃣　<kbd class="gh-kbd">Alt+2</kbd> 2️⃣　<kbd class="gh-kbd">Alt+3</kbd> 3️⃣　<kbd class="gh-kbd">Alt+L</kbd> 🔗
+              </span>
+              <span>光标处精准插入</span>
+            </div>
+          </div>
         </ElFormItem>
       </ElForm>
       <template #footer>
@@ -586,6 +777,129 @@ async function removeItem(item: EntryItem) {
   color: var(--el-text-color-primary);
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* GitHub 风格编辑器 */
+.gh-editor {
+  width: 100%;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.gh-editor:focus-within {
+  border-color: var(--el-color-primary);
+  box-shadow: 0 0 0 2px var(--el-color-primary-light-8);
+}
+.gh-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 0;
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.gh-tabs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gh-tab {
+  padding: 2px 2px 8px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.gh-tab.active {
+  color: var(--el-text-color-primary);
+  font-weight: 700;
+  border-bottom-color: var(--el-color-primary);
+}
+.gh-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 6px;
+}
+.gh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.1s ease;
+}
+.gh-chip.primary {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 700;
+}
+.gh-chip:hover {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+}
+.gh-kbd {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-secondary);
+}
+.gh-body {
+  padding: 10px 12px;
+}
+.gh-textarea {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--el-text-color-primary);
+  font-size: 13px;
+  line-height: 1.65;
+  font-family: var(--font-body);
+}
+.gh-textarea.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.gh-preview {
+  min-height: 132px;
+  padding: 10px 12px;
+}
+.gh-empty {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.gh-link {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.gh-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-lighter);
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 
 @media (max-width: 960px) {
