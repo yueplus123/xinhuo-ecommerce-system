@@ -48,6 +48,18 @@ const categoryFilter = ref<string>('')
 const dragId = ref<number | null>(null)
 const dragOverId = ref<number | null>(null)
 
+// 买过的商品展开态（默认每行只展示前 2 个，避免撑高表格）
+const expandedItemRows = ref<Record<number, boolean>>({})
+
+function toggleExpandItems(id: number) {
+  expandedItemRows.value[id] = !expandedItemRows.value[id]
+}
+
+function visibleItemsOf(r: ChannelItem): string[] {
+  const list = r.purchased_items || []
+  return expandedItemRows.value[r.id] ? list : list.slice(0, 2)
+}
+
 // 弹窗状态
 const dialogOpen = ref(false)
 const saving = ref(false)
@@ -458,15 +470,12 @@ function exportCsv() {
       <table class="pc-tbl">
         <thead>
           <tr>
-            <th class="col-drag"></th>
-            <th class="col-star">优先</th>
-            <th>店铺名</th>
-            <th>网址</th>
-            <th>分类</th>
-            <th>账号</th>
-            <th>密码</th>
-            <th>在本店买过的商品</th>
-            <th>备注</th>
+            <th class="col-ord">序/星</th>
+            <th class="col-shop">店铺 / 网址</th>
+            <th class="col-cat">分类</th>
+            <th class="col-cred">账号 / 密码</th>
+            <th class="col-items">在本店买过的商品</th>
+            <th class="col-note">备注</th>
             <th class="col-center">拉黑</th>
             <th class="col-act">操作</th>
           </tr>
@@ -489,33 +498,31 @@ function exportCsv() {
             @drop="onDrop($event, r.id)"
             @dragend="onDragEnd"
           >
-            <td class="col-drag">
-              <span
-                class="drag-handle"
-                :class="{ disabled: isFiltered }"
-                :title="isFiltered ? '清空筛选后可拖动排序' : '按住上下拖动排序'"
-              >
-                ⋮⋮
-              </span>
-            </td>
-            <td class="col-star">
-              <button
-                type="button"
-                class="star-btn"
-                :class="{ on: r.is_preferred }"
-                :title="r.is_preferred ? '取消优先标记' : '标为优先推荐'"
-                @click="togglePreferred(r)"
-              >
-                {{ r.is_preferred ? '★' : '☆' }}
-              </button>
-            </td>
-            <td class="col-name">
-              <div class="name-wrap">
-                <span class="shop-name">{{ r.name || '未命名' }}</span>
-                <span v-if="r.is_blacklisted" class="black-badge">已拉黑</span>
+            <td class="col-ord">
+              <div class="ord-wrap">
+                <span
+                  class="drag-handle"
+                  :class="{ disabled: isFiltered }"
+                  :title="isFiltered ? '清空筛选后可拖动排序' : '按住上下拖动排序'"
+                >
+                  ⋮⋮
+                </span>
+                <button
+                  type="button"
+                  class="star-btn"
+                  :class="{ on: r.is_preferred }"
+                  :title="r.is_preferred ? '取消优先标记' : '标为优先推荐'"
+                  @click="togglePreferred(r)"
+                >
+                  {{ r.is_preferred ? '★' : '☆' }}
+                </button>
               </div>
             </td>
-            <td class="col-url">
+            <td class="col-shop">
+              <div class="name-wrap">
+                <span class="shop-name" :title="r.name">{{ r.name || '未命名' }}</span>
+                <span v-if="r.is_blacklisted" class="black-badge">已拉黑</span>
+              </div>
               <a
                 v-if="r.url"
                 :href="safeHref(r.url)"
@@ -526,43 +533,43 @@ function exportCsv() {
               >
                 {{ displayUrl(r.url) }}
               </a>
-              <span v-else class="muted">—</span>
             </td>
             <td class="col-cat">
               <span v-if="r.category" class="cat-badge">{{ r.category }}</span>
               <span v-else class="muted">—</span>
             </td>
             <td class="col-cred">
-              <div v-if="r.account" class="cred-wrap">
-                <span class="cred-txt" :title="r.account">{{ r.account }}</span>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  title="复制账号"
-                  @click="copyText(r.account, '账号')"
-                >
-                  复制
-                </button>
-              </div>
-              <span v-else class="muted">—</span>
-            </td>
-            <td class="col-cred">
-              <div v-if="r.password" class="cred-wrap">
-                <span class="cred-txt" :title="r.password">{{ r.password }}</span>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  title="复制密码"
-                  @click="copyText(r.password, '密码')"
-                >
-                  复制
-                </button>
+              <div v-if="r.account || r.password" class="cred-stack">
+                <div v-if="r.account" class="cred-line">
+                  <span class="cred-lbl">账</span>
+                  <span class="cred-txt" :title="r.account">{{ r.account }}</span>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    title="复制账号"
+                    @click="copyText(r.account, '账号')"
+                  >
+                    复制
+                  </button>
+                </div>
+                <div v-if="r.password" class="cred-line">
+                  <span class="cred-lbl">密</span>
+                  <span class="cred-txt" :title="r.password">{{ r.password }}</span>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    title="复制密码"
+                    @click="copyText(r.password, '密码')"
+                  >
+                    复制
+                  </button>
+                </div>
               </div>
               <span v-else class="muted">—</span>
             </td>
             <td class="col-items">
               <div class="items-wrap">
-                <span v-for="(it, idx) in r.purchased_items" :key="idx" class="item-chip">
+                <span v-for="(it, idx) in visibleItemsOf(r)" :key="idx" class="item-chip">
                   {{ it }}
                   <button
                     type="button"
@@ -573,11 +580,27 @@ function exportCsv() {
                     ×
                   </button>
                 </span>
-                <button type="button" class="item-add" @click="quickAddItem(r)">+ 商品</button>
+                <button
+                  v-if="!expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 2"
+                  type="button"
+                  class="item-more"
+                  @click="toggleExpandItems(r.id)"
+                >
+                  +{{ (r.purchased_items?.length || 0) - 2 }} 展开
+                </button>
+                <button
+                  v-else-if="expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 2"
+                  type="button"
+                  class="item-more"
+                  @click="toggleExpandItems(r.id)"
+                >
+                  收起
+                </button>
+                <button type="button" class="item-add" title="添加买过的商品" @click="quickAddItem(r)">+</button>
               </div>
             </td>
             <td class="col-note" :title="r.note">
-              <span v-if="r.note">{{ r.note }}</span>
+              <span v-if="r.note" class="note-txt">{{ r.note }}</span>
               <span v-else class="muted">—</span>
             </td>
             <td class="col-center">
@@ -774,11 +797,15 @@ function exportCsv() {
   box-shadow: inset 0 2px 0 var(--el-color-primary);
 }
 
-.col-drag {
-  width: 30px;
+.col-ord {
+  width: 56px;
   text-align: center !important;
-  padding-left: 8px !important;
-  padding-right: 4px !important;
+  white-space: nowrap;
+}
+.ord-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .drag-handle {
   cursor: grab;
@@ -793,14 +820,10 @@ function exportCsv() {
   cursor: not-allowed;
   opacity: 0.35;
 }
-
-.col-star {
-  width: 44px;
-  text-align: center !important;
-}
 .star-btn {
   background: transparent;
   border: none;
+  padding: 0;
   cursor: pointer;
   font-size: 17px;
   line-height: 1;
@@ -815,19 +838,25 @@ function exportCsv() {
   color: #f59e0b;
 }
 
-.col-name {
-  white-space: nowrap;
+.col-shop {
+  min-width: 170px;
+  max-width: 240px;
 }
 .name-wrap {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 .shop-name {
   font-weight: 700;
   color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .black-badge {
+  flex: none;
   font-size: 11px;
   font-weight: 700;
   padding: 1px 6px;
@@ -835,13 +864,10 @@ function exportCsv() {
   background: var(--el-color-danger);
   color: #fff;
 }
-
-.col-url {
-  max-width: 210px;
-}
 .shop-url {
-  display: inline-block;
+  display: block;
   max-width: 100%;
+  margin-top: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -868,13 +894,24 @@ function exportCsv() {
 }
 
 .col-cred {
-  max-width: 190px;
+  min-width: 170px;
+  max-width: 240px;
 }
-.cred-wrap {
-  display: inline-flex;
+.cred-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cred-line {
+  display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 100%;
+  min-width: 0;
+}
+.cred-lbl {
+  flex: none;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
 }
 .cred-txt {
   font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -900,8 +937,8 @@ function exportCsv() {
 }
 
 .col-items {
-  min-width: 190px;
-  max-width: 280px;
+  min-width: 180px;
+  max-width: 260px;
 }
 .items-wrap {
   display: flex;
@@ -932,6 +969,20 @@ function exportCsv() {
 .item-x:hover {
   color: var(--el-color-danger);
 }
+.item-more {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-7);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.item-more:hover {
+  background: var(--el-color-primary);
+  color: #fff;
+}
 .item-add {
   padding: 2px 7px;
   font-size: 12px;
@@ -947,11 +998,15 @@ function exportCsv() {
 }
 
 .col-note {
-  max-width: 180px;
+  max-width: 130px;
   font-size: 12px;
   color: var(--el-text-color-regular);
-  white-space: pre-wrap;
-  word-break: break-word;
+}
+.note-txt {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .col-center {
   text-align: center !important;
