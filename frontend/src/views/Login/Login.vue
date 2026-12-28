@@ -2,46 +2,53 @@
 import { LoginForm } from './components'
 import { useDesign } from '@/hooks/web/useDesign'
 import { ElScrollbar } from 'element-plus'
+import loginLogo from '@/assets/imgs/login-logo.png'
 
 const { getPrefixCls } = useDesign()
 
 const prefixCls = getPrefixCls('login')
+
+const highlights = [
+  '全平台业务价格与质保查询',
+  '标准化教程、话术与一键复制',
+  '收款统计、订阅与续费自动提醒'
+]
 </script>
 
 <template>
-  <div
-    :class="prefixCls"
-    class="h-[100%] relative lt-xl:bg-[var(--login-bg-color)] lt-sm:px-10px lt-xl:px-10px lt-md:px-10px"
-  >
+  <div :class="prefixCls" class="xh-login-page">
     <ElScrollbar class="h-full">
-      <div class="relative flex mx-auto min-h-100vh">
-        <div
-          :class="`${prefixCls}__left flex-1 bg-gray-500 bg-opacity-20 relative p-30px lt-xl:hidden`"
-        >
-          <div class="flex items-center justify-center mb-8px">
-            <span class="login-brand">薪火电商</span>
-          </div>
-          <div class="flex justify-center items-center h-[calc(100%-60px)]">
-            <Transition appear enter-active-class="animate__animated animate__bounceInLeft">
-              <img
-                src="@/assets/svgs/login-box-bg.svg"
-                alt=""
-                class="w-[350px]"
-              />
-            </Transition>
-          </div>
-        </div>
-        <div class="flex-1 p-30px lt-sm:p-10px dark:bg-[var(--login-bg-color)] relative">
-          <div class="flex items-center at-2xl:hidden at-xl:hidden mb-20px">
-            <span class="login-brand">薪火电商</span>
-          </div>
-          <Transition appear enter-active-class="animate__animated animate__bounceInRight">
-            <div
-              class="h-full flex items-center m-auto w-[100%] at-2xl:max-w-500px at-xl:max-w-500px at-md:max-w-500px at-lg:max-w-500px"
-            >
-              <LoginForm class="p-20px h-auto m-auto lt-xl:rounded-3xl lt-xl:light:bg-white" />
+      <div class="xh-login-stage">
+        <div class="xh-login-card">
+          <!-- Left brand info panel -->
+          <section class="xh-login-brand">
+            <div class="xh-login-brand__top">
+              <div class="xh-login-logo-row">
+                <img :src="loginLogo" alt="薪火电商" class="xh-login-logo" />
+                <span class="xh-login-name">薪火电商</span>
+              </div>
+              <div class="xh-login-intro">
+                <h2 class="xh-login-intro__title">内部业务与客服系统</h2>
+                <p class="xh-login-intro__desc">
+                  简洁高效的日常工作入口，登录后自动按角色加载对应菜单与权限。
+                </p>
+              </div>
             </div>
-          </Transition>
+
+            <ul class="xh-login-points">
+              <li v-for="item in highlights" :key="item" class="xh-login-points__item">
+                <span class="xh-login-points__check" aria-hidden="true">✓</span>
+                <span>{{ item }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Right form panel -->
+          <section class="xh-login-form-panel">
+            <div class="xh-login-form-wrap">
+              <LoginForm />
+            </div>
+          </section>
         </div>
       </div>
     </ElScrollbar>
@@ -51,33 +58,170 @@ const prefixCls = getPrefixCls('login')
 <style lang="less" scoped>
 @prefix-cls: ~'@{adminNamespace}-login';
 
-.@{prefix-cls} {
+.xh-login-page {
+  height: 100%;
+  background: var(--app-content-bg-color, #f5f7f9);
   overflow: auto;
+}
 
-  &__left {
-    &::before {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: -1;
-      width: 100%;
-      height: 100%;
-      background-image: url('@/assets/svgs/login-bg.svg');
-      background-position: center;
-      background-repeat: no-repeat;
-      content: '';
-    }
+.xh-login-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.xh-login-card {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  width: 100%;
+  max-width: 820px;
+  overflow: hidden;
+  background: var(--el-bg-color, #fff);
+  border: 1px solid var(--el-border-color-light, #e4e7ed);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgb(15 23 42 / 8%);
+  animation: xhLoginFadeUp 0.28s ease-out;
+}
+
+:global(html.dark) .xh-login-card {
+  box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+}
+
+.xh-login-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 36px 32px;
+  background: var(--el-fill-color-lighter, #f5f7fa);
+  border-right: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+
+:global(html.dark) .xh-login-brand {
+  background: #12171e;
+}
+
+.xh-login-brand__top {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.xh-login-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.xh-login-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgb(232 40 23 / 18%);
+}
+
+.xh-login-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--el-text-color-primary);
+}
+
+.xh-login-intro__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--el-text-color-primary);
+}
+
+.xh-login-intro__desc {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--el-text-color-secondary);
+}
+
+.xh-login-points {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.xh-login-points__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+}
+
+.xh-login-points__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--el-color-primary);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.xh-login-form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 40px;
+}
+
+.xh-login-form-wrap {
+  width: 100%;
+}
+
+@keyframes xhLoginFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.login-brand {
-  display: block;
-  width: 100%;
-  text-align: center;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #059669;
-  line-height: 1.2;
+@media (max-width: 768px) {
+  .xh-login-stage {
+    padding: 16px 12px;
+  }
+
+  .xh-login-card {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+  }
+
+  .xh-login-brand {
+    gap: 16px;
+    padding: 24px 22px 20px;
+    border-right: none;
+    border-bottom: 1px solid var(--el-border-color-lighter, #ebeef5);
+  }
+
+  .xh-login-points {
+    display: none;
+  }
+
+  .xh-login-form-panel {
+    padding: 24px 22px 28px;
+  }
 }
 </style>
