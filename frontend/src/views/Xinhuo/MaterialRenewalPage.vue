@@ -734,26 +734,24 @@ onMounted(loadRows)
   gap: 6px;
   min-height: 168px;
   padding: 16px 16px 14px;
-  background: var(--ui-surface, #fff);
-  border: 1px solid var(--ui-border, #e8eaed);
-  border-radius: 14px;
-  box-shadow: var(--ui-shadow-sm, 0 1px 2px rgba(16, 24, 40, 0.04));
+  background: var(--el-bg-color);
+  border: 1.5px solid var(--el-border-color-dark);
+  border-radius: 9px;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .mr-card:hover {
-  box-shadow: var(--ui-shadow-md, 0 6px 18px rgba(16, 24, 40, 0.08));
-  transform: translateY(-1px);
+  border-color: var(--el-text-color-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .mr-card.is-urgent {
-  border-color: #f87171;
-  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.25);
+  border-color: var(--el-color-danger-light-3);
 }
 
 .mr-card.is-soon {
-  border-color: #fdba74;
+  border-color: var(--el-color-warning-light-3);
 }
 
 .mr-card.is-off {

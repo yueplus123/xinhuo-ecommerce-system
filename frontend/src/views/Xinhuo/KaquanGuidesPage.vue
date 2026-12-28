@@ -2,6 +2,7 @@
 // 91卡券说明：账号格式 + 安装/使用步骤（自动识别教程链接）+ 注意事项，内容在管理后台维护并拖拽排序
 import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton } from 'element-plus'
+import { ContentWrap } from '@/components/ContentWrap'
 import { listKaquanGuides, type KaquanGuide } from '@/api/xinhuo/infoPages'
 
 defineOptions({ name: 'KaquanGuides' })
@@ -108,10 +109,9 @@ async function copyText(text: string, msg: string) {
 </script>
 
 <template>
-  <div class="kq-page">
+  <ContentWrap title="91卡券说明">
     <div class="kq-head">
       <div class="kq-left">
-        <h2 class="kq-title">91卡券说明</h2>
         <span class="kq-count">{{ filtered.length }} 条</span>
         <div v-if="categories.length" class="kq-cats">
           <button
@@ -190,24 +190,17 @@ async function copyText(text: string, msg: string) {
         </div>
       </div>
     </div>
-  </div>
+  </ContentWrap>
 </template>
 
 <style scoped>
-.kq-page {
-  background: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 6px;
-  padding: 16px 20px 20px;
-}
 .kq-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 14px;
 }
 .kq-left {
   display: flex;

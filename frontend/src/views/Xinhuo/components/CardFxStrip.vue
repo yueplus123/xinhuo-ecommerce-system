@@ -125,59 +125,29 @@ onMounted(load)
 }
 
 .fx {
-  --card: #fff;
-  --line: #e4e7ed;
-  --muted: #6b7280;
-  --ink2: #374151;
-  --warn: #b45309;
-  --warn-bg: #fff7e0;
-  --warn-line: #f5d58a;
+  --card: var(--el-bg-color);
+  --line: var(--el-border-color-lighter);
+  --muted: var(--el-text-color-secondary);
+  --ink2: var(--el-text-color-regular);
+  --warn: var(--el-color-warning-dark-2);
+  --warn-bg: var(--el-color-warning-light-9);
+  --warn-line: var(--el-color-warning-light-5);
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--g-bg);
-  border: 1.5px solid var(--g);
-  border-radius: 12px;
+  background: var(--card);
+  border: 1.5px solid var(--el-border-color-dark);
+  border-radius: 9px;
 }
 
-.fx-jpy {
-  --g: #00704a;
-  --house: #1e3932;
-  --g-soft: #d4e9e2;
-  --g-bg: #eef6f2;
-}
-
+.fx-jpy,
 .fx-usd {
-  --g: #2563eb;
-  --house: #1e3a8a;
-  --g-soft: #bfdbfe;
-  --g-bg: #eff6ff;
-}
-
-:global(html.dark) .fx {
-  --card: #1d1e1f;
-  --line: #2a312e;
-  --muted: #9ca3af;
-  --ink2: #d1d5db;
-  --warn: #fbbf24;
-  --warn-bg: #2e2610;
-  --warn-line: #6b5520;
-}
-
-:global(html.dark) .fx-jpy {
-  --g: #2fa37a;
-  --house: #a7e3c9;
-  --g-soft: #173a2e;
-  --g-bg: #122a21;
-}
-
-:global(html.dark) .fx-usd {
-  --g: #60a5fa;
-  --house: #bfdbfe;
-  --g-soft: #1e3a5f;
-  --g-bg: #122036;
+  --g: var(--el-color-primary);
+  --house: var(--el-text-color-primary);
+  --g-soft: var(--el-border-color);
+  --g-bg: var(--el-fill-color-light);
 }
 
 .fx-h {
@@ -186,6 +156,8 @@ onMounted(load)
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
+  background: var(--g-bg);
+  border-bottom: 1px solid var(--line);
 }
 
 .fx-h .ic {
@@ -262,18 +234,17 @@ onMounted(load)
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  padding: 0 12px 10px;
+  padding: 10px 12px;
   flex: 1;
 }
 
 .fx-it {
   display: flex;
   min-width: 0;
-  padding: 5px 8px;
+  padding: 6px 9px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 3.5px solid var(--g);
-  border-radius: 7px;
+  border-radius: 6px;
   flex-direction: column;
   justify-content: center;
   gap: 1px;
@@ -299,7 +270,7 @@ onMounted(load)
 
 .fx-usd-body {
   display: flex;
-  padding: 0 12px 10px;
+  padding: 10px 12px;
   flex: 1;
 }
 
@@ -309,8 +280,7 @@ onMounted(load)
   padding: 10px 14px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 3.5px solid var(--g);
-  border-radius: 8px;
+  border-radius: 6px;
   flex-direction: column;
   justify-content: center;
   gap: 6px;

@@ -337,6 +337,21 @@ onMounted(load)
   border-color: var(--el-color-primary-light-5);
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
+.kb-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1.5px solid var(--el-border-color-dark);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--el-bg-color);
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.kb-card:hover {
+  border-color: var(--el-text-color-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
 .kb-card.is-inactive {
   opacity: 0.7;
 }
