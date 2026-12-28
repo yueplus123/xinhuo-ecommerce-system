@@ -42,7 +42,16 @@ const schema = reactive<FormSchema[]>([
     formItemProps: {
       slots: {
         default: () => {
-          return <h2 class="text-2xl font-bold text-center w-[100%]">{t('login.login')}</h2>
+          return (
+            <div class="w-[100%] mb-4px">
+              <h1 class="text-22px font-bold leading-snug m-0 text-[var(--el-text-color-primary)]">
+                账号登录
+              </h1>
+              <p class="text-13px mt-4px mb-0 text-[var(--el-text-color-secondary)]">
+                使用主管分配的职员账号登录
+              </p>
+            </div>
+          )
         }
       }
     }
@@ -55,7 +64,7 @@ const schema = reactive<FormSchema[]>([
       span: 24
     },
     componentProps: {
-      placeholder: '用户名'
+      placeholder: '请输入职员账号'
     }
   },
   {
@@ -69,7 +78,7 @@ const schema = reactive<FormSchema[]>([
       style: {
         width: '100%'
       },
-      placeholder: '密码',
+      placeholder: '请输入密码',
       onKeydown: (_e: any) => {
         if (_e.key === 'Enter') {
           _e.stopPropagation()
@@ -111,8 +120,9 @@ const schema = reactive<FormSchema[]>([
       slots: {
         default: () => {
           return (
-            <div class="flex items-center w-[100%]">
+            <div class="flex items-center justify-between w-[100%]">
               <ElCheckbox v-model={remember.value} label={t('login.remember')} size="small" />
+              <span class="text-12px text-[var(--el-text-color-secondary)]">仅限内部职员登录</span>
             </div>
           )
         }
@@ -135,7 +145,7 @@ const schema = reactive<FormSchema[]>([
                 class="w-[100%]"
                 onClick={signIn}
               >
-                {t('login.login')}
+                登录工作台
               </BaseButton>
             </div>
           )
@@ -315,7 +325,6 @@ const signIn = async () => {
     label-position="top"
     hide-required-asterisk
     size="large"
-    class="dark:(border-1 border-[var(--el-border-color)] border-solid)"
     @register="formRegister"
   />
 </template>
