@@ -1374,3 +1374,28 @@ class CardOtpPushKey(models.Model):
 
     def __str__(self) -> str:
         return f"上传密钥 #{self.pk}"
+
+
+class ProcurementChannel(models.Model):
+    """CEO 专属「采购渠道」：记录常用货源店铺、网址、分类、账号密码、买过的商品、备注、优先与拉黑状态。"""
+
+    name = models.CharField(max_length=160, blank=True, default="", verbose_name="店铺名")
+    url = models.CharField(max_length=500, blank=True, default="", verbose_name="网址")
+    category = models.CharField(max_length=100, blank=True, default="", db_index=True, verbose_name="分类")
+    account = models.CharField(max_length=200, blank=True, default="", verbose_name="账号")
+    password = models.CharField(max_length=200, blank=True, default="", verbose_name="密码")
+    purchased_items = models.JSONField(default=list, blank=True, verbose_name="在本店买过的商品")
+    note = models.TextField(blank=True, default="", verbose_name="备注")
+    is_preferred = models.BooleanField(default=False, verbose_name="优先推荐")
+    is_blacklisted = models.BooleanField(default=False, verbose_name="已拉黑")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="更新时间")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "采购渠道"
+        verbose_name_plural = "采购渠道"
+
+    def __str__(self) -> str:
+        return self.name or self.url or f"采购渠道 #{self.pk}"

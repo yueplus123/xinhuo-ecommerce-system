@@ -294,6 +294,17 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         }
       },
       {
+        path: 'procurement-channels',
+        component: () => import('@/views/Xinhuo/ProcurementChannelsPage.vue'),
+        name: 'ProcurementChannels',
+        meta: {
+          title: '采购渠道',
+          icon: 'Shop',
+          requiresCeo: true,
+          navGroup: 6
+        }
+      },
+      {
         path: 'personal/personal-center',
         redirect: '/profile',
         name: 'PersonalCenterRedirect',
