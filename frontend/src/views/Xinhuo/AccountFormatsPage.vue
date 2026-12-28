@@ -442,15 +442,19 @@ async function removeItem(item: EntryItem) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 .af-card {
+  display: flex;
+  flex-direction: column;
+  height: 360px;
   background: var(--el-bg-color);
   border: 1.5px solid var(--el-border-color-dark);
   border-radius: 9px;
   overflow: hidden;
 }
 .af-card-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -480,7 +484,20 @@ async function removeItem(item: EntryItem) {
 }
 
 .af-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 4px 14px 8px;
+}
+.af-rows::-webkit-scrollbar {
+  width: 5px;
+}
+.af-rows::-webkit-scrollbar-thumb {
+  background: var(--el-border-color-dark);
+  border-radius: 999px;
+}
+.af-rows::-webkit-scrollbar-track {
+  background: transparent;
 }
 .af-row {
   padding: 10px 0;
