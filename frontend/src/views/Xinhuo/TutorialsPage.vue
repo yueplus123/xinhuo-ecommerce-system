@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton } from 'element-plus'
+import { ContentWrap } from '@/components/ContentWrap'
 import { listPaymentTutorials, reorderPaymentTutorials } from '@/api/xinhuo/tutorials'
 import { useXinhuoAuthStore } from '@/store/modules/xinhuoAuth'
 
@@ -143,10 +144,9 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="tut-page">
+  <ContentWrap title="远程电脑图文">
     <div class="tut-head">
       <div class="tut-left">
-        <h2 class="tut-title">远程电脑图文</h2>
         <span class="tut-count">{{ filtered.length }} 篇</span>
         <span v-if="canReorder" class="tut-hint">
           {{ q.trim() ? '清空搜索后可拖动卡片排序' : '拖动卡片可调整顺序，自动保存' }}
@@ -193,24 +193,17 @@ onMounted(load)
         </div>
       </div>
     </div>
-  </div>
+  </ContentWrap>
 </template>
 
 <style scoped>
-.tut-page {
-  background: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 6px;
-  padding: 16px 20px 20px;
-}
 .tut-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  margin-bottom: 14px;
 }
 .tut-left {
   display: flex;
