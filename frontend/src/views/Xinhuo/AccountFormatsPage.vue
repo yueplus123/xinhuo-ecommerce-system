@@ -34,13 +34,22 @@ type EntryItem = {
   updated_at?: number | null
   updated_by?: string
 }
+type TutorialItem = {
+  id: number
+  platform_id: number | null
+  title: string
+  url: string
+}
 
 const loading = ref(true)
 const platforms = ref<PlatformItem[]>([])
 const entries = ref<EntryItem[]>([])
+const tutorials = ref<TutorialItem[]>([])
 const canEdit = ref(false)
 const q = ref('')
 const kindFilter = ref<'all' | EntryKind>('all')
+const tutSearch = ref('')
+const tutScope = ref<'platform' | 'all'>('platform')
 
 // 弹窗状态
 const dialogOpen = ref(false)
@@ -175,6 +184,14 @@ async function load() {
     platforms.value = Array.isArray(data?.platforms) ? data.platforms : []
     const all: any[] = Array.isArray(data?.entries) ? data.entries : []
     entries.value = all.filter((e) => e.kind === 'format' || e.kind === 'phrase')
+    tutorials.value = all
+      .filter((e) => e.kind === 'tutorial' && (e.url || '').trim())
+      .map((e) => ({
+        id: e.id,
+        platform_id: e.platform_id ?? null,
+        title: e.title || '未命名教程',
+        url: String(e.url || '').trim()
+      }))
     canEdit.value = !!data?.can_edit
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail || e?.message || '加载失败')
@@ -190,6 +207,34 @@ const platformMap = computed(() => {
   for (const p of platforms.value) m.set(p.id, p)
   return m
 })
+
+const filteredTutorials = computed(() => {
+  const kw = tutSearch.value.trim().toLowerCase()
+  const pid = form.platform_id
+  const list = tutorials.value.filter((t) => {
+    if (!kw && tutScope.value === 'platform' && pid !== null) {
+      if (t.platform_id !== pid && t.platform_id !== null) return false
+    }
+    if (!kw) return true
+    const pname = t.platform_id === null ? '通用' : platformMap.value.get(t.platform_id)?.name || ''
+    return `${pname} ${t.title} ${t.url}`.toLowerCase().includes(kw)
+  })
+  // 当前平台的教程排最前面，通用其次，其余按平台名排
+  return [...list].sort((a, b) => {
+    const aMatch = pid !== null && a.platform_id === pid ? 0 : a.platform_id === null ? 1 : 2
+    const bMatch = pid !== null && b.platform_id === pid ? 0 : b.platform_id === null ? 1 : 2
+    if (aMatch !== bMatch) return aMatch - bMatch
+    return a.title.localeCompare(b.title, 'zh-CN')
+  })
+})
+
+function insertTutorial(t: TutorialItem, withTitle: boolean) {
+  const snippet = withTitle ? `🔗 ${t.title}：${t.url}` : t.url
+  const el = textareaRef.value
+  const pos = el?.selectionStart ?? form.content.length
+  const needsNewline = withTitle && pos > 0 && form.content[pos - 1] !== '\n'
+  insertAtCursor((needsNewline ? '\n' : '') + snippet)
+}
 
 const sortedPlatforms = computed(() =>
   [...platforms.value].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
@@ -284,6 +329,8 @@ async function copyText(text: string, label: string) {
 function openCreate(platformId: number | null = null, defaultKind: EntryKind = 'format') {
   editingId.value = null
   editorTab.value = 'write'
+  tutSearch.value = ''
+  tutScope.value = platformId !== null ? 'platform' : 'all'
   form.platform_id = platformId
   form.kind = defaultKind
   form.title = ''
@@ -294,6 +341,8 @@ function openCreate(platformId: number | null = null, defaultKind: EntryKind = '
 function openEdit(item: EntryItem) {
   editingId.value = item.id
   editorTab.value = 'write'
+  tutSearch.value = ''
+  tutScope.value = item.platform_id !== null ? 'platform' : 'all'
   form.platform_id = item.platform_id ?? null
   form.kind = item.kind
   form.title = item.title
@@ -456,8 +505,21 @@ async function removeItem(item: EntryItem) {
               </div>
             </div>
 
-            <!-- 配套交付 / 售后话术 -->
-            <div v-else class="af-phrase">{{ item.content }}</div>
+            <!-- 配套交付 / 售后话术（自动识别链接） -->
+            <div v-else class="af-phrase">
+              <template v-for="(seg, idx) in splitLinks(item.content)" :key="idx">
+                <a
+                  v-if="seg.type === 'link'"
+                  :href="seg.value"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="gh-link"
+                >
+                  {{ seg.value }}
+                </a>
+                <span v-else>{{ seg.value }}</span>
+              </template>
+            </div>
           </div>
         </div>
       </section>
@@ -589,6 +651,66 @@ async function removeItem(item: EntryItem) {
               </span>
               <span>光标处精准插入</span>
             </div>
+          </div>
+
+          <!-- 话术模式：直接选用教程池里的教程名与链接 -->
+          <div v-if="form.kind === 'phrase'" class="tut-picker">
+            <div class="tut-picker-head">
+              <span class="tut-picker-title">📚 教程池快捷选用（点「插入」直接填进话术）</span>
+              <div class="tut-picker-ctrl">
+                <ElRadioGroup v-if="form.platform_id !== null" v-model="tutScope" size="small">
+                  <ElRadioButton value="platform">本平台+通用</ElRadioButton>
+                  <ElRadioButton value="all">全部教程</ElRadioButton>
+                </ElRadioGroup>
+                <ElInput
+                  v-model="tutSearch"
+                  clearable
+                  size="small"
+                  placeholder="搜教程名 / 平台…"
+                  class="tut-search"
+                />
+              </div>
+            </div>
+            <div v-if="filteredTutorials.length" class="tut-list">
+              <div v-for="t in filteredTutorials" :key="t.id" class="tut-row">
+                <div class="tut-info">
+                  <div class="tut-name-line">
+                    <span class="tut-plat">
+                      {{ t.platform_id === null ? '通用' : platformMap.get(t.platform_id)?.name || '' }}
+                    </span>
+                    <span class="tut-name" :title="t.title">{{ t.title }}</span>
+                  </div>
+                  <a
+                    :href="t.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="tut-url"
+                    :title="t.url"
+                  >
+                    {{ t.url }}
+                  </a>
+                </div>
+                <div class="tut-acts">
+                  <button
+                    type="button"
+                    class="tut-btn primary"
+                    title="插入：🔗 教程名：链接"
+                    @click="insertTutorial(t, true)"
+                  >
+                    插入名+链接
+                  </button>
+                  <button
+                    type="button"
+                    class="tut-btn"
+                    title="仅插入链接"
+                    @click="insertTutorial(t, false)"
+                  >
+                    仅链接
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div v-else class="tut-empty">暂无匹配的教程（可切到「全部教程」或清空搜索）</div>
           </div>
         </ElFormItem>
       </ElForm>
@@ -900,6 +1022,134 @@ async function removeItem(item: EntryItem) {
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color-lighter);
   border-top: 1px solid var(--el-border-color-lighter);
+}
+
+/* 教程池快捷选用区 */
+.tut-picker {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.tut-picker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.tut-picker-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+}
+.tut-picker-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tut-search {
+  width: 150px;
+}
+.tut-list {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 4px 10px;
+}
+.tut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--el-border-color-lighter);
+}
+.tut-row:first-child {
+  border-top: none;
+}
+.tut-info {
+  min-width: 0;
+  flex: 1;
+}
+.tut-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tut-plat {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  line-height: 1.6;
+  border-radius: 4px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+.tut-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tut-url {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tut-url:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+.tut-acts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.tut-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.tut-btn:hover {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
+.tut-btn.primary {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-7);
+}
+.tut-btn.primary:hover {
+  background: var(--el-color-primary);
+  color: #fff;
+}
+.tut-empty {
+  padding: 14px 12px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--el-text-color-secondary);
 }
 
 @media (max-width: 960px) {
