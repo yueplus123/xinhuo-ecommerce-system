@@ -49,7 +49,7 @@ const itemFilter = ref<string>('')
 const dragId = ref<number | null>(null)
 const dragOverId = ref<number | null>(null)
 
-// 买过的商品展开态（默认每行最少展示前 3 个彩色标签，超出才折叠）
+// 买过的商品展开态（默认每行展示前 5 个彩色标签，超出 5 个才折叠）
 const expandedItemRows = ref<Record<number, boolean>>({})
 
 function toggleExpandItems(id: number) {
@@ -58,7 +58,7 @@ function toggleExpandItems(id: number) {
 
 function visibleItemsOf(r: ChannelItem): string[] {
   const list = r.purchased_items || []
-  return expandedItemRows.value[r.id] ? list : list.slice(0, 3)
+  return expandedItemRows.value[r.id] ? list : list.slice(0, 5)
 }
 
 // 8 套 Notion 风格柔和彩色标签：同一种商品在全表固定同一颜色
@@ -665,15 +665,15 @@ function exportCsv() {
                   </button>
                 </span>
                 <button
-                  v-if="!expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 3"
+                  v-if="!expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 5"
                   type="button"
                   class="item-more"
                   @click="toggleExpandItems(r.id)"
                 >
-                  +{{ (r.purchased_items?.length || 0) - 3 }} 展开
+                  +{{ (r.purchased_items?.length || 0) - 5 }} 展开
                 </button>
                 <button
-                  v-else-if="expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 3"
+                  v-else-if="expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 5"
                   type="button"
                   class="item-more"
                   @click="toggleExpandItems(r.id)"
@@ -1079,8 +1079,8 @@ function exportCsv() {
 }
 
 .col-items {
-  min-width: 240px;
-  max-width: 340px;
+  min-width: 280px;
+  max-width: 420px;
 }
 .items-wrap {
   display: flex;
