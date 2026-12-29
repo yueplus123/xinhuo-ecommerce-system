@@ -25,14 +25,15 @@ const highlights = [
             <div class="xh-login-brand__top">
               <div class="xh-login-logo-row">
                 <img :src="loginLogo" alt="薪火电商" class="xh-login-logo" />
-                <span class="xh-login-name">薪火电商</span>
+                <div class="xh-login-brand-text">
+                  <span class="xh-login-name">薪火电商</span>
+                  <span class="xh-login-sub">运营工作台 · WORKSPACE</span>
+                </div>
               </div>
-              <div class="xh-login-intro">
-                <h2 class="xh-login-intro__title">薪火运营工作台</h2>
-                <p class="xh-login-intro__desc">
-                  聚合全渠道报价、标准交付与数据协同，让每一笔服务更高效可控。
-                </p>
-              </div>
+              <div class="xh-login-divider" aria-hidden="true"></div>
+              <p class="xh-login-intro__desc">
+                聚合全渠道报价、标准交付与数据协同，让每一笔服务更高效可控。
+              </p>
             </div>
 
             <ul class="xh-login-points">
@@ -106,7 +107,7 @@ const highlights = [
 .xh-login-brand__top {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .xh-login-logo-row {
@@ -116,33 +117,48 @@ const highlights = [
 }
 
 .xh-login-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   object-fit: cover;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgb(232 40 23 / 18%);
 }
 
+.xh-login-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 .xh-login-name {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.04em;
   color: var(--el-text-color-primary);
 }
 
-.xh-login-intro__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--el-text-color-primary);
+.xh-login-sub {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--el-text-color-secondary);
+}
+
+.xh-login-divider {
+  width: 32px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--el-color-primary);
+  opacity: 0.75;
 }
 
 .xh-login-intro__desc {
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--el-text-color-secondary);
 }
 
