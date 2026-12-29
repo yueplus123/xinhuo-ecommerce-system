@@ -9,9 +9,9 @@ const { getPrefixCls } = useDesign()
 const prefixCls = getPrefixCls('login')
 
 const highlights = [
-  '全平台业务价格与质保查询',
-  '标准化教程、话术与一键复制',
-  '收款统计、订阅与续费自动提醒'
+  '多平台业务矩阵与质保管理',
+  '全流程交付指南与快捷响应',
+  '经营数据洞察与全天候监控'
 ]
 </script>
 
@@ -28,9 +28,9 @@ const highlights = [
                 <span class="xh-login-name">薪火电商</span>
               </div>
               <div class="xh-login-intro">
-                <h2 class="xh-login-intro__title">内部业务与客服系统</h2>
+                <h2 class="xh-login-intro__title">薪火运营工作台</h2>
                 <p class="xh-login-intro__desc">
-                  简洁高效的日常工作入口，登录后自动按角色加载对应菜单与权限。
+                  聚合全渠道报价、标准交付与数据协同，让每一笔服务更高效可控。
                 </p>
               </div>
             </div>

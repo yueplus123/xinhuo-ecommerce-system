@@ -45,10 +45,10 @@ const schema = reactive<FormSchema[]>([
           return (
             <div class="w-[100%] mb-4px">
               <h1 class="text-22px font-bold leading-snug m-0 text-[var(--el-text-color-primary)]">
-                账号登录
+                欢迎回来
               </h1>
               <p class="text-13px mt-4px mb-0 text-[var(--el-text-color-secondary)]">
-                使用主管分配的职员账号登录
+                请使用团队授权账号登录
               </p>
             </div>
           )
@@ -122,7 +122,7 @@ const schema = reactive<FormSchema[]>([
           return (
             <div class="flex items-center justify-between w-[100%]">
               <ElCheckbox v-model={remember.value} label={t('login.remember')} size="small" />
-              <span class="text-12px text-[var(--el-text-color-secondary)]">仅限内部职员登录</span>
+              <span class="text-12px text-[var(--el-text-color-secondary)]">内部协同 · 权限受控</span>
             </div>
           )
         }
@@ -145,7 +145,7 @@ const schema = reactive<FormSchema[]>([
                 class="w-[100%]"
                 onClick={signIn}
               >
-                登录工作台
+                进入工作台
               </BaseButton>
             </div>
           )
