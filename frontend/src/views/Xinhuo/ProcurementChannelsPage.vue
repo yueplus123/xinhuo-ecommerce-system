@@ -43,12 +43,13 @@ const rows = ref<ChannelItem[]>([])
 const q = ref('')
 const statusFilter = ref<'all' | 'preferred' | 'normal' | 'blacklisted'>('all')
 const categoryFilter = ref<string>('')
+const itemFilter = ref<string>('')
 
 // 拖拽排序状态
 const dragId = ref<number | null>(null)
 const dragOverId = ref<number | null>(null)
 
-// 买过的商品展开态（默认每行只展示前 2 个，避免撑高表格）
+// 买过的商品展开态（默认每行最少展示前 3 个彩色标签，超出才折叠）
 const expandedItemRows = ref<Record<number, boolean>>({})
 
 function toggleExpandItems(id: number) {
@@ -57,8 +58,38 @@ function toggleExpandItems(id: number) {
 
 function visibleItemsOf(r: ChannelItem): string[] {
   const list = r.purchased_items || []
-  return expandedItemRows.value[r.id] ? list : list.slice(0, 2)
+  return expandedItemRows.value[r.id] ? list : list.slice(0, 3)
 }
+
+// 8 套 Notion 风格柔和彩色标签：同一种商品在全表固定同一颜色
+const TAG_PALETTE = ['tc-green', 'tc-cyan', 'tc-purple', 'tc-orange', 'tc-rose', 'tc-blue', 'tc-indigo', 'tc-teal']
+const TAG_KEYWORD_RULES: Array<[RegExp, string]> = [
+  [/谷歌|gmail|邮箱/i, 'tc-green'],
+  [/飞机|tg|telegram/i, 'tc-cyan'],
+  [/推特|twitter|x号/i, 'tc-purple'],
+  [/gpt|openai|codex/i, 'tc-orange'],
+  [/苹果|apple|icloud|id/i, 'tc-rose'],
+  [/gemini|claude|ai/i, 'tc-blue'],
+  [/卡|visa|代充/i, 'tc-teal']
+]
+
+function tagColorClass(name: string): string {
+  const s = String(name || '').trim()
+  for (const [re, cls] of TAG_KEYWORD_RULES) {
+    if (re.test(s)) return cls
+  }
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
+  return TAG_PALETTE[h % TAG_PALETTE.length]
+}
+
+// Notion 风格行内商品标签选择器弹窗
+const pickerOpen = ref(false)
+const pickerRowId = ref<number | null>(null)
+const pickerInput = ref('')
+const pickerSaving = ref(false)
+
+const pickerRow = computed(() => rows.value.find((r) => r.id === pickerRowId.value) || null)
 
 // 弹窗状态
 const dialogOpen = ref(false)
@@ -113,8 +144,27 @@ const categoryOptions = computed(() => {
     .map(([name, count]) => ({ name, count }))
 })
 
+// 自动汇总全部已有买过的商品标签（带店铺数）
+const itemOptions = computed(() => {
+  const counts = new Map<string, number>()
+  for (const r of rows.value) {
+    for (const it of r.purchased_items || []) {
+      const s = String(it || '').trim()
+      if (s) counts.set(s, (counts.get(s) || 0) + 1)
+    }
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+    .map(([name, count]) => ({ name, count }))
+})
+
+const pickerFilteredTags = computed(() => {
+  const kw = pickerInput.value.trim().toLowerCase()
+  return itemOptions.value.filter((t) => !kw || t.name.toLowerCase().includes(kw))
+})
+
 const isFiltered = computed(
-  () => !!q.value.trim() || statusFilter.value !== 'all' || !!categoryFilter.value
+  () => !!q.value.trim() || statusFilter.value !== 'all' || !!categoryFilter.value || !!itemFilter.value
 )
 
 const filteredRows = computed(() => {
@@ -124,6 +174,7 @@ const filteredRows = computed(() => {
     if (statusFilter.value === 'normal' && r.is_blacklisted) return false
     if (statusFilter.value === 'blacklisted' && !r.is_blacklisted) return false
     if (categoryFilter.value && (r.category || '').trim() !== categoryFilter.value) return false
+    if (itemFilter.value && !(r.purchased_items || []).includes(itemFilter.value)) return false
     if (!kw) return true
     const hay = [
       r.name,
@@ -286,35 +337,48 @@ async function togglePreferred(r: ChannelItem) {
   }
 }
 
-async function toggleBlacklisted(r: ChannelItem, val: boolean | string | number) {
-  const next = !!val
+function openTagPicker(r: ChannelItem) {
+  pickerRowId.value = r.id
+  pickerInput.value = ''
+  pickerOpen.value = true
+}
+
+async function togglePickerTag(tagName: string) {
+  const r = pickerRow.value
+  if (!r || pickerSaving.value) return
+  const cur = [...(r.purchased_items || [])]
+  const idx = cur.indexOf(tagName)
+  if (idx >= 0) cur.splice(idx, 1)
+  else cur.push(tagName)
+  pickerSaving.value = true
   try {
-    const { data } = await api.patch(`/procurement-channels/${r.id}/`, { is_blacklisted: next })
+    const { data } = await api.patch(`/procurement-channels/${r.id}/`, { purchased_items: cur })
     rows.value = rows.value.map((x) => (x.id === r.id ? data : x))
-    ElMessage.success(next ? `已拉黑「${r.name || r.url}」` : `已取消拉黑「${r.name || r.url}」`)
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.detail || '操作失败')
+    ElMessage.error(e?.response?.data?.detail || '保存失败')
+  } finally {
+    pickerSaving.value = false
   }
 }
 
-async function quickAddItem(r: ChannelItem) {
+async function createPickerTag() {
+  const r = pickerRow.value
+  const parts = pickerInput.value
+    .split(/[,，、\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (!r || !parts.length || pickerSaving.value) return
+  const next = Array.from(new Set([...(r.purchased_items || []), ...parts]))
+  pickerSaving.value = true
   try {
-    const { value } = await ElMessageBox.prompt(
-      '输入在本店购买过的商品名称（多个可用逗号隔开）：',
-      `添加到「${r.name || r.url}」`,
-      { confirmButtonText: '添加', cancelButtonText: '取消', inputPlaceholder: '如：谷歌账号、飞机号' }
-    )
-    const parts = String(value || '')
-      .split(/[,，、\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    if (!parts.length) return
-    const next = Array.from(new Set([...(r.purchased_items || []), ...parts]))
     const { data } = await api.patch(`/procurement-channels/${r.id}/`, { purchased_items: next })
     rows.value = rows.value.map((x) => (x.id === r.id ? data : x))
-    ElMessage.success('已添加商品')
-  } catch {
-    // 取消输入
+    pickerInput.value = ''
+    ElMessage.success('已添加商品标签')
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.detail || '添加失败')
+  } finally {
+    pickerSaving.value = false
   }
 }
 
@@ -446,6 +510,22 @@ function exportCsv() {
           />
         </ElSelect>
 
+        <ElSelect
+          v-model="itemFilter"
+          clearable
+          filterable
+          size="small"
+          placeholder="按买过的商品筛选"
+          class="pc-cat-sel"
+        >
+          <ElOption
+            v-for="it in itemOptions"
+            :key="it.name"
+            :value="it.name"
+            :label="`${it.name} (${it.count})`"
+          />
+        </ElSelect>
+
         <span class="pc-tip">按住行首 ⋮⋮ 拖动可排序</span>
       </div>
 
@@ -476,7 +556,6 @@ function exportCsv() {
             <th class="col-cred">账号 / 密码</th>
             <th class="col-items">在本店买过的商品</th>
             <th class="col-note">备注</th>
-            <th class="col-center">拉黑</th>
             <th class="col-act">操作</th>
           </tr>
         </thead>
@@ -569,7 +648,12 @@ function exportCsv() {
             </td>
             <td class="col-items">
               <div class="items-wrap">
-                <span v-for="(it, idx) in visibleItemsOf(r)" :key="idx" class="item-chip">
+                <span
+                  v-for="(it, idx) in visibleItemsOf(r)"
+                  :key="idx"
+                  class="item-chip"
+                  :class="tagColorClass(it)"
+                >
                   {{ it }}
                   <button
                     type="button"
@@ -581,35 +665,34 @@ function exportCsv() {
                   </button>
                 </span>
                 <button
-                  v-if="!expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 2"
+                  v-if="!expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 3"
                   type="button"
                   class="item-more"
                   @click="toggleExpandItems(r.id)"
                 >
-                  +{{ (r.purchased_items?.length || 0) - 2 }} 展开
+                  +{{ (r.purchased_items?.length || 0) - 3 }} 展开
                 </button>
                 <button
-                  v-else-if="expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 2"
+                  v-else-if="expandedItemRows[r.id] && (r.purchased_items?.length || 0) > 3"
                   type="button"
                   class="item-more"
                   @click="toggleExpandItems(r.id)"
                 >
                   收起
                 </button>
-                <button type="button" class="item-add" title="添加买过的商品" @click="quickAddItem(r)">+</button>
+                <button
+                  type="button"
+                  class="item-add"
+                  title="选择或新建买过的商品"
+                  @click="openTagPicker(r)"
+                >
+                  +
+                </button>
               </div>
             </td>
             <td class="col-note" :title="r.note">
               <span v-if="r.note" class="note-txt">{{ r.note }}</span>
               <span v-else class="muted">—</span>
-            </td>
-            <td class="col-center">
-              <ElSwitch
-                :model-value="r.is_blacklisted"
-                size="small"
-                style="--el-switch-on-color: #ef4444"
-                @change="(v) => toggleBlacklisted(r, v)"
-              />
             </td>
             <td class="col-act">
               <ElButton link type="primary" size="small" @click="openEdit(r)">编辑</ElButton>
@@ -665,10 +748,15 @@ function exportCsv() {
           </ElFormItem>
         </div>
 
-        <ElFormItem label="在本店买过的商品（可自主添加多个）">
+        <ElFormItem label="在本店买过的商品（可从已有标签勾选或输入新商品）">
           <div class="modal-items-box">
             <div v-if="form.purchased_items.length" class="items-wrap mb-2">
-              <span v-for="(it, idx) in form.purchased_items" :key="idx" class="item-chip">
+              <span
+                v-for="(it, idx) in form.purchased_items"
+                :key="idx"
+                class="item-chip"
+                :class="tagColorClass(it)"
+              >
                 {{ it }}
                 <button type="button" class="item-x" @click="removeModalItem(idx)">×</button>
               </span>
@@ -680,6 +768,23 @@ function exportCsv() {
                 @keydown.enter.prevent="addModalItem"
               />
               <ElButton @click="addModalItem">+ 添加</ElButton>
+            </div>
+            <div v-if="itemOptions.length" class="picker-quick-pool">
+              <span class="picker-pool-lbl">常用标签：</span>
+              <button
+                v-for="opt in itemOptions.slice(0, 16)"
+                :key="opt.name"
+                type="button"
+                class="item-chip picker-chip"
+                :class="[tagColorClass(opt.name), { picked: form.purchased_items.includes(opt.name) }]"
+                @click="
+                  form.purchased_items.includes(opt.name)
+                    ? form.purchased_items.splice(form.purchased_items.indexOf(opt.name), 1)
+                    : form.purchased_items.push(opt.name)
+                "
+              >
+                {{ form.purchased_items.includes(opt.name) ? '✓ ' : '' }}{{ opt.name }}
+              </button>
             </div>
           </div>
         </ElFormItem>
@@ -708,6 +813,43 @@ function exportCsv() {
         <ElButton @click="dialogOpen = false">取消</ElButton>
         <ElButton type="primary" :loading="saving" @click="saveForm">保存</ElButton>
       </template>
+    </ElDialog>
+
+    <!-- Notion 风格行内彩色商品标签选择 / 新建弹窗 -->
+    <ElDialog
+      v-model="pickerOpen"
+      :title="`给「${pickerRow?.name || pickerRow?.url || ''}」选择买过的商品`"
+      width="440px"
+      destroy-on-close
+    >
+      <div class="picker-body">
+        <div class="modal-add-row">
+          <ElInput
+            v-model="pickerInput"
+            clearable
+            placeholder="搜索已有标签，或输入新商品名回车新建…"
+            @keydown.enter.prevent="createPickerTag"
+          />
+          <ElButton type="primary" :loading="pickerSaving" @click="createPickerTag">添加</ElButton>
+        </div>
+        <div class="picker-hint">点击下方彩色标签即可勾选 / 取消（同商品全表同色）：</div>
+        <div v-if="pickerFilteredTags.length" class="items-wrap">
+          <button
+            v-for="opt in pickerFilteredTags"
+            :key="opt.name"
+            type="button"
+            class="item-chip picker-chip"
+            :class="[
+              tagColorClass(opt.name),
+              { picked: !!pickerRow?.purchased_items?.includes(opt.name) }
+            ]"
+            @click="togglePickerTag(opt.name)"
+          >
+            {{ pickerRow?.purchased_items?.includes(opt.name) ? '✓ ' : '' }}{{ opt.name }}
+          </button>
+        </div>
+        <div v-else class="picker-empty">没有匹配的已有标签，直接点「添加」或按回车新建</div>
+      </div>
     </ElDialog>
   </ContentWrap>
 </template>
@@ -937,8 +1079,8 @@ function exportCsv() {
 }
 
 .col-items {
-  min-width: 180px;
-  max-width: 260px;
+  min-width: 240px;
+  max-width: 340px;
 }
 .items-wrap {
   display: flex;
@@ -950,12 +1092,98 @@ function exportCsv() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
+  padding: 2px 8px;
   font-size: 12px;
-  border-radius: 4px;
+  font-weight: 600;
+  border-radius: 5px;
   background: var(--el-fill-color-light);
   border: 1px solid var(--el-border-color);
   color: var(--el-text-color-primary);
+}
+/* 8 套柔和低饱和彩色标签（自动适配亮色 / 暗黑模式） */
+.item-chip.tc-blue {
+  background: color-mix(in srgb, #3b82f6 14%, var(--el-bg-color));
+  color: #2563eb;
+  border-color: color-mix(in srgb, #3b82f6 32%, var(--el-bg-color));
+}
+.item-chip.tc-green {
+  background: color-mix(in srgb, #10b981 14%, var(--el-bg-color));
+  color: #059669;
+  border-color: color-mix(in srgb, #10b981 32%, var(--el-bg-color));
+}
+.item-chip.tc-purple {
+  background: color-mix(in srgb, #8b5cf6 14%, var(--el-bg-color));
+  color: #7c3aed;
+  border-color: color-mix(in srgb, #8b5cf6 32%, var(--el-bg-color));
+}
+.item-chip.tc-orange {
+  background: color-mix(in srgb, #f59e0b 15%, var(--el-bg-color));
+  color: #d97706;
+  border-color: color-mix(in srgb, #f59e0b 34%, var(--el-bg-color));
+}
+.item-chip.tc-rose {
+  background: color-mix(in srgb, #f43f5e 14%, var(--el-bg-color));
+  color: #e11d48;
+  border-color: color-mix(in srgb, #f43f5e 32%, var(--el-bg-color));
+}
+.item-chip.tc-cyan {
+  background: color-mix(in srgb, #06b6d4 14%, var(--el-bg-color));
+  color: #0891b2;
+  border-color: color-mix(in srgb, #06b6d4 32%, var(--el-bg-color));
+}
+.item-chip.tc-indigo {
+  background: color-mix(in srgb, #6366f1 14%, var(--el-bg-color));
+  color: #4f46e5;
+  border-color: color-mix(in srgb, #6366f1 32%, var(--el-bg-color));
+}
+.item-chip.tc-teal {
+  background: color-mix(in srgb, #14b8a6 14%, var(--el-bg-color));
+  color: #0d9488;
+  border-color: color-mix(in srgb, #14b8a6 32%, var(--el-bg-color));
+}
+:global(html.dark) .item-chip.tc-blue { color: #93c5fd; }
+:global(html.dark) .item-chip.tc-green { color: #6ee7b7; }
+:global(html.dark) .item-chip.tc-purple { color: #c4b5fd; }
+:global(html.dark) .item-chip.tc-orange { color: #fcd34d; }
+:global(html.dark) .item-chip.tc-rose { color: #fda4af; }
+:global(html.dark) .item-chip.tc-cyan { color: #67e8f9; }
+:global(html.dark) .item-chip.tc-indigo { color: #a5b4fc; }
+:global(html.dark) .item-chip.tc-teal { color: #5eead4; }
+
+.picker-chip {
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.picker-chip:hover {
+  transform: translateY(-1px);
+}
+.picker-chip.picked {
+  box-shadow: 0 0 0 2px var(--el-color-primary);
+}
+.picker-quick-pool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.picker-pool-lbl {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.picker-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.picker-empty {
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+  padding: 6px 0;
 }
 .item-x {
   background: transparent;
@@ -963,11 +1191,12 @@ function exportCsv() {
   padding: 0;
   font-size: 13px;
   line-height: 1;
-  color: var(--el-text-color-secondary);
+  color: inherit;
+  opacity: 0.6;
   cursor: pointer;
 }
 .item-x:hover {
-  color: var(--el-color-danger);
+  opacity: 1;
 }
 .item-more {
   padding: 2px 7px;
