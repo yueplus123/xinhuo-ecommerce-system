@@ -50,6 +50,8 @@ const q = ref('')
 const kindFilter = ref<'all' | EntryKind>('all')
 const tutSearch = ref('')
 const tutScope = ref<'platform' | 'all'>('platform')
+const copiedId = ref<number | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
 // 弹窗状态
 const dialogOpen = ref(false)
@@ -299,7 +301,7 @@ function formatParts(raw: string) {
   return { parts: parts.length > 1 ? parts : [first], rest }
 }
 
-async function copyText(text: string, label: string) {
+async function copyText(text: string, label: string, itemId?: number) {
   const val = String(text || '').trim()
   if (!val) return
   try {
@@ -314,6 +316,13 @@ async function copyText(text: string, label: string) {
     ta.select()
     document.execCommand('copy')
     document.body.removeChild(ta)
+  }
+  if (itemId != null) {
+    copiedId.value = itemId
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+      if (copiedId.value === itemId) copiedId.value = null
+    }, 1200)
   }
   ElMessage.success(`已复制「${label}」`)
 }
@@ -454,31 +463,30 @@ async function removeItem(item: EntryItem) {
                 <span class="af-title">{{ item.title }}</span>
               </div>
               <div class="af-ops">
-                <ElButton
-                  link
-                  type="primary"
-                  size="small"
-                  @click="copyText(item.content, item.title)"
+                <button
+                  type="button"
+                  class="af-act af-act-copy"
+                  :class="{ 'is-copied': copiedId === item.id }"
+                  @click="copyText(item.content, item.title, item.id)"
                 >
-                  复制
-                </ElButton>
-                <ElButton
+                  {{ copiedId === item.id ? '✓ 已复制' : '📋 复制' }}
+                </button>
+                <button
                   v-if="canEdit"
-                  link
-                  size="small"
+                  type="button"
+                  class="af-act af-act-edit"
                   @click="openEdit(item)"
                 >
                   编辑
-                </ElButton>
-                <ElButton
+                </button>
+                <button
                   v-if="canEdit"
-                  link
-                  type="danger"
-                  size="small"
+                  type="button"
+                  class="af-act af-act-del"
                   @click="removeItem(item)"
                 >
                   删除
-                </ElButton>
+                </button>
               </div>
             </div>
 
@@ -850,8 +858,56 @@ async function removeItem(item: EntryItem) {
 .af-ops {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: none;
+}
+.af-act {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.af-act-copy {
+  background: var(--el-color-primary);
+  color: #fff;
+  border: 1px solid var(--el-color-primary);
+  box-shadow: 0 2px 6px rgba(64, 158, 255, 0.25);
+}
+.af-act-copy:hover {
+  background: var(--el-color-primary-dark-2);
+  border-color: var(--el-color-primary-dark-2);
+}
+.af-act-copy.is-copied {
+  background: var(--el-color-success);
+  border-color: var(--el-color-success);
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+}
+.af-act-edit {
+  background: var(--el-bg-color);
+  color: var(--el-text-color-primary);
+  border: 1px solid var(--el-border-color);
+}
+.af-act-edit:hover {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+}
+.af-act-del {
+  background: var(--el-color-danger-light-9);
+  color: var(--el-color-danger);
+  border: 1px solid var(--el-color-danger-light-5);
+}
+.af-act-del:hover {
+  background: var(--el-color-danger);
+  color: #fff;
+  border-color: var(--el-color-danger);
 }
 
 .af-fmt-box {
