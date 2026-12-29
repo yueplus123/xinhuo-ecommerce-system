@@ -122,7 +122,6 @@ const schema = reactive<FormSchema[]>([
           return (
             <div class="flex items-center justify-between w-[100%]">
               <ElCheckbox v-model={remember.value} label={t('login.remember')} size="small" />
-              <span class="text-12px text-[var(--el-text-color-secondary)]">内部协同 · 权限受控</span>
             </div>
           )
         }
