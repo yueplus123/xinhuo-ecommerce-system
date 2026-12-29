@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // CEO 专属「账号格式 & 交付话术」单页总览：
-// 与「教程+话术」共用同一张 KnowledgeEntry 表（kind = format / phrase），一处修改两边自动同步。
+// 独立存储在 CeoAccountFormat 表，与「教程+话术」完全隔离、互不影响；写话术时可只读引用教程池链接。
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import {
   ElButton,
@@ -180,18 +180,10 @@ function splitLinks(raw: string): Array<{ type: 'text' | 'link'; value: string }
 async function load() {
   loading.value = true
   try {
-    const { data } = await api.get('/knowledge/')
+    const { data } = await api.get('/ceo-account-formats/')
     platforms.value = Array.isArray(data?.platforms) ? data.platforms : []
-    const all: any[] = Array.isArray(data?.entries) ? data.entries : []
-    entries.value = all.filter((e) => e.kind === 'format' || e.kind === 'phrase')
-    tutorials.value = all
-      .filter((e) => e.kind === 'tutorial' && (e.url || '').trim())
-      .map((e) => ({
-        id: e.id,
-        platform_id: e.platform_id ?? null,
-        title: e.title || '未命名教程',
-        url: String(e.url || '').trim()
-      }))
+    entries.value = Array.isArray(data?.entries) ? data.entries : []
+    tutorials.value = Array.isArray(data?.tutorials) ? data.tutorials : []
     canEdit.value = !!data?.can_edit
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.detail || e?.message || '加载失败')
@@ -371,11 +363,11 @@ async function saveForm() {
       content
     }
     if (editingId.value) {
-      await api.patch(`/knowledge/${editingId.value}/`, payload)
-      ElMessage.success('已保存修改（已同步到教程+话术）')
+      await api.patch(`/ceo-account-formats/${editingId.value}/`, payload)
+      ElMessage.success('已保存修改')
     } else {
-      await api.post('/knowledge/', payload)
-      ElMessage.success('已新增（已同步到教程+话术）')
+      await api.post('/ceo-account-formats/', payload)
+      ElMessage.success('已新增')
     }
     dialogOpen.value = false
     await load()
@@ -389,7 +381,7 @@ async function saveForm() {
 async function removeItem(item: EntryItem) {
   try {
     await ElMessageBox.confirm(
-      `确定删除「${item.title}」吗？删除后「教程+话术」对应条目也会同步移除。`,
+      `确定删除「${item.title}」吗？（仅删除 CEO 独立记录，不影响「教程+话术」）`,
       '确认删除',
       { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
     )
@@ -397,7 +389,7 @@ async function removeItem(item: EntryItem) {
     return
   }
   try {
-    await api.delete(`/knowledge/${item.id}/`)
+    await api.delete(`/ceo-account-formats/${item.id}/`)
     ElMessage.success('已删除')
     await load()
   } catch (e: any) {
@@ -415,7 +407,7 @@ async function removeItem(item: EntryItem) {
           <ElRadioButton value="format">仅看格式</ElRadioButton>
           <ElRadioButton value="phrase">仅看话术</ElRadioButton>
         </ElRadioGroup>
-        <span class="af-stat">{{ sections.length }} 个平台 · {{ totalCount }} 条（与教程+话术实时同步）</span>
+        <span class="af-stat">{{ sections.length }} 个平台 · {{ totalCount }} 条（CEO 独立记录，与教程+话术互不影响）</span>
       </div>
       <div class="af-right">
         <ElInput
@@ -539,7 +531,7 @@ async function removeItem(item: EntryItem) {
             <ElRadioButton value="phrase">交付 / 售后话术</ElRadioButton>
           </ElRadioGroup>
         </ElFormItem>
-        <ElFormItem label="所属平台（保存后自动同步到「教程+话术」对应平台）">
+        <ElFormItem label="所属平台">
           <ElSelect
             v-model="form.platform_id"
             filterable

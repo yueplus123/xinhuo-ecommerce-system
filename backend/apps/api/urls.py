@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from . import admin_catalog_views, card_fx_views, server_monitor_views, gmv_target_views, card_manager_views, catalog_library, knowledge_views, ledger_views, mail_push_views, manage_accounts, manage_catalog, manage_content, manage_pools, manage_sku, procurement_views, supplier_views, views
+from . import admin_catalog_views, card_fx_views, server_monitor_views, gmv_target_views, card_manager_views, catalog_library, ceo_format_views, knowledge_views, ledger_views, mail_push_views, manage_accounts, manage_catalog, manage_content, manage_pools, manage_sku, procurement_views, supplier_views, views
 
 app_name = "api"
 
@@ -158,6 +158,8 @@ urlpatterns = [
     path("procurement-channels/", procurement_views.ProcurementChannelListCreateAPIView.as_view(), name="procurement-channels"),
     path("procurement-channels/reorder/", procurement_views.ProcurementChannelReorderAPIView.as_view(), name="procurement-channels-reorder"),
     path("procurement-channels/<int:pk>/", procurement_views.ProcurementChannelDetailAPIView.as_view(), name="procurement-channel-detail"),
+    path("ceo-account-formats/", ceo_format_views.CeoAccountFormatListCreateAPIView.as_view(), name="ceo-account-formats"),
+    path("ceo-account-formats/<int:pk>/", ceo_format_views.CeoAccountFormatDetailAPIView.as_view(), name="ceo-account-format-detail"),
     path("", include(router.urls)),
     *manage_catalog.urlpatterns,
     *manage_pools.urlpatterns,

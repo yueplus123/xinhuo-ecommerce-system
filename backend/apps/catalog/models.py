@@ -1399,3 +1399,37 @@ class ProcurementChannel(models.Model):
 
     def __str__(self) -> str:
         return self.name or self.url or f"采购渠道 #{self.pk}"
+
+
+class CeoAccountFormat(models.Model):
+    """CEO 专属「账号格式 & 交付话术」独立表，与「教程+话术」(KnowledgeEntry) 完全解耦，互不影响。"""
+
+    KIND_FORMAT = "format"
+    KIND_PHRASE = "phrase"
+    KIND_CHOICES = (
+        (KIND_FORMAT, "账号格式"),
+        (KIND_PHRASE, "交付/售后话术"),
+    )
+
+    platform = models.ForeignKey(
+        Platform,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ceo_account_formats",
+        verbose_name="平台",
+    )
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES, default=KIND_FORMAT, db_index=True, verbose_name="类型")
+    title = models.CharField(max_length=300, verbose_name="标题")
+    content = models.TextField(blank=True, default="", verbose_name="内容")
+    sort_order = models.PositiveIntegerField(default=0, verbose_name="排序")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="修改时间")
+
+    class Meta:
+        ordering = ["platform_id", "kind", "sort_order", "id"]
+        verbose_name = "CEO账号格式"
+        verbose_name_plural = "CEO账号格式"
+
+    def __str__(self) -> str:
+        return f"[{self.get_kind_display()}] {self.title}"
