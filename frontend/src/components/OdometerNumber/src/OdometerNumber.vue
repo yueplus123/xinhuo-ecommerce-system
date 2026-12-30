@@ -16,7 +16,7 @@ const props = withDefaults(
     /** 为 true 时：数字不在屏幕内就先停在 0，等它第一次滚进视口再开始滚动（页面下方的数字不会在看不见时就滚完） */
     waitVisible?: boolean
   }>(),
-  { precision: 0, duration: 1400, fromZero: false, waitVisible: false }
+  { precision: 0, duration: 1000, fromZero: false, waitVisible: false }
 )
 
 const display = ref('')
@@ -33,12 +33,9 @@ const format = (n: number) =>
 // easeOutExpo：开头飞快、末尾缓缓停住，像里程表减速
 const ease = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t))
 
-const reduceMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
 function run(from: number, to: number) {
   cancelAnimationFrame(raf)
-  if (from === to || reduceMotion() || props.duration <= 0) {
+  if (from === to || props.duration <= 0) {
     current = to
     display.value = format(to)
     return

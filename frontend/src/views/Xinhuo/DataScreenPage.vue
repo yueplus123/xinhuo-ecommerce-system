@@ -894,7 +894,6 @@ onBeforeUnmount(() => {
                     :key="`${card.key}-${animEpoch}`"
                     :value="card.value"
                     :precision="card.precision === 2 ? 2 : 0"
-                    :from-zero="true"
                   />
                 </span>
               </div>
@@ -921,7 +920,7 @@ onBeforeUnmount(() => {
               <div class="ds-goal__head">
                 <span class="kpi-tile__icon ds-goal__icon" aria-hidden="true">🎯</span>
                 <template v-if="goal.target">
-                  <span>本月目标</span><b>¥{{ fmt(goal.target) }}</b>
+                  <span>本月目标</span><b>¥<OdometerNumber :key="`goal-target-${animEpoch}`" :value="goal.target" :precision="2" /></b>
                 </template>
                 <span v-else class="ds-goal__muted">本月未设目标（管理后台 · 资源池 → 月度目标）</span>
               </div>
@@ -931,15 +930,15 @@ onBeforeUnmount(() => {
                   <em v-if="goal.forecast_pct !== null" :style="{ left: `${goalBarForecast}%` }" title="月底预测"></em>
                 </div>
                 <div class="ds-goal__sub">
-                  已完成 <b>{{ goal.done_pct }}%</b> · 剩 {{ goal.days_left }} 天（含今天） · 每天还需
-                  <b>¥{{ fmt(goal.per_day_needed) }}</b>
+                  已完成 <b><OdometerNumber :key="`goal-pct-${animEpoch}`" :value="goal.done_pct" :precision="1" />%</b> · 剩 {{ goal.days_left }} 天（含今天） · 每天还需
+                  <b>¥<OdometerNumber :key="`goal-day-${animEpoch}`" :value="goal.per_day_needed" :precision="2" /></b>
                 </div>
               </template>
             </div>
             <div class="ds-goal__side">
               <span class="ds-goal__muted">月底预测</span>
               <template v-if="goal.forecast !== null">
-                <b class="ds-goal__num">¥{{ fmt(goal.forecast) }}</b>
+                <b class="ds-goal__num">¥<OdometerNumber :key="`goal-fc-${animEpoch}`" :value="goal.forecast" :precision="2" /></b>
                 <small
                   v-if="goal.target"
                   :class="safeNum(goal.forecast_pct) >= 100 ? 'is-up' : 'is-short'"
@@ -970,7 +969,6 @@ onBeforeUnmount(() => {
                   :key="`${card.key}-${animEpoch}`"
                   :value="card.value"
                   :precision="card.precision === 2 ? 2 : 0"
-                  :from-zero="true"
                 />
               </span>
             </div>
