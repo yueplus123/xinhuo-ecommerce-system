@@ -30,39 +30,37 @@ const loading = ref(true)
 const error = ref('')
 const chartRefs = new Map<string, echarts.ECharts>()
 
-const periodDefs = [
-  { key: 'month', label: '本月' },
-  { key: 'week', label: '本周' },
-  { key: 'prev_month', label: '上月' }
-]
-const activePeriod = ref('month')
-const selectedYear = ref<number | null>(null)
+const currentYear = new Date().getFullYear()
+const activePeriod = ref<'month' | 'week' | 'prev_month' | 'year'>('month')
+const selectedYear = ref<number>(currentYear)
 
 const availableYears = computed<number[]>(() => {
   const list = payload.value?.available_years
   if (Array.isArray(list) && list.length) return list.map((y: any) => Number(y)).filter(Boolean)
-  const cur = new Date().getFullYear()
-  return [cur, cur - 1]
+  return [currentYear, currentYear - 1]
 })
 
-const regularPeriodModel = computed({
-  get: () => (activePeriod.value === 'year' ? '' : activePeriod.value),
-  set: (v: string) => {
-    if (!v) return
-    selectedYear.value = null
-    activePeriod.value = v
-  }
-})
+const isCurrentYear = computed(() => selectedYear.value === currentYear)
 
-function onYearChange(y: number | null | '') {
-  if (!y) {
-    selectedYear.value = null
-    if (activePeriod.value === 'year') activePeriod.value = 'month'
-    return
-  }
-  const num = Number(y)
+const periodOptions = computed(() =>
+  isCurrentYear.value
+    ? [
+        { key: 'month', label: '本月' },
+        { key: 'week', label: '本周' },
+        { key: 'prev_month', label: '上月' },
+        { key: 'year', label: '全年' }
+      ]
+    : [{ key: 'year', label: '全年' }]
+)
+
+function onYearChange(y: number) {
+  const num = Number(y) || currentYear
   selectedYear.value = num
-  activePeriod.value = 'year'
+  if (num !== currentYear) {
+    activePeriod.value = 'year'
+  } else if (activePeriod.value === 'year') {
+    activePeriod.value = 'month'
+  }
   if (Number(payload.value?.selected_year) !== num) {
     load()
   }
@@ -70,10 +68,9 @@ function onYearChange(y: number | null | '') {
 
 function activePeriodDef() {
   if (activePeriod.value === 'year') {
-    const y = selectedYear.value || Number(payload.value?.selected_year) || new Date().getFullYear()
-    return { key: 'year', label: `${y}年度` }
+    return { key: 'year', label: `${selectedYear.value}年度` }
   }
-  return periodDefs.find((d) => d.key === activePeriod.value) || periodDefs[0]
+  return periodOptions.value.find((d) => d.key === activePeriod.value) || { key: 'month', label: '本月' }
 }
 
 function safeNum(v: any) {
@@ -885,26 +882,25 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <div class="ds-toolbar-actions">
-        <ElSelect v-model="regularPeriodModel" placeholder="常规周期" style="width: 112px">
-          <ElOption
-            v-for="def in periodDefs"
-            :key="def.key"
-            :label="def.label"
-            :value="def.key"
-          />
-        </ElSelect>
         <ElSelect
           :model-value="selectedYear"
-          clearable
-          placeholder="按年查看"
-          style="width: 122px"
+          placeholder="选择年份"
+          style="width: 112px"
           @update:model-value="onYearChange"
         >
           <ElOption
             v-for="y in availableYears"
             :key="y"
-            :label="`${y} 年度`"
+            :label="`${y} 年`"
             :value="y"
+          />
+        </ElSelect>
+        <ElSelect v-model="activePeriod" placeholder="选择周期" style="width: 104px">
+          <ElOption
+            v-for="def in periodOptions"
+            :key="def.key"
+            :label="def.label"
+            :value="def.key"
           />
         </ElSelect>
         <BaseButton :icon="Refresh" @click="load">刷新</BaseButton>
