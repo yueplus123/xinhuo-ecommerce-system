@@ -1,0 +1,1 @@
+import{j as s}from"./index-COiOTMOW.js";const l=(e,t)=>{const a={};return e&&(a.year=e),t&&(a.month=t),s.get("/data-screen/",{params:Object.keys(a).length?a:void 0})},n=()=>s.get("/hall-blocks/");export{l as f,n as l};
