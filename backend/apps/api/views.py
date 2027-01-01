@@ -973,7 +973,8 @@ class DataScreenAPIView(APIView):
     guest_allowed = True
 
     def get(self, request):
-        return Response(build_data_screen_payload(user=request.user))
+        year = request.query_params.get("year")
+        return Response(build_data_screen_payload(user=request.user, year=year))
 
 
 class HallBlockViewSet(viewsets.ModelViewSet):

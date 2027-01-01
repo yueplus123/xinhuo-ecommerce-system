@@ -557,11 +557,32 @@ def _build_period_block(date_from, date_to, prev_range=None, cmp_label=""):
     }
 
 
-def build_data_screen_payload(user=None):
+def _available_years(today: date) -> list[int]:
+    """返回数据库里有数据的年份列表（降序），至少包含今年和去年。"""
+    years = {today.year, today.year - 1}
+    for dt in PaymentRecord.objects.dates("record_date", "year"):
+        if dt and dt.year:
+            years.add(dt.year)
+    for dt in WechatBotRecord.objects.exclude(occurred_at__isnull=True).datetimes("occurred_at", "year"):
+        if dt and dt.year:
+            years.add(dt.year)
+    return sorted(years, reverse=True)
+
+
+def build_data_screen_payload(user=None, year=None):
     today = timezone.localdate()
+    available_years = _available_years(today)
+    target_year = today.year
+    if year not in (None, ""):
+        try:
+            y = int(year)
+            if 2020 <= y <= today.year + 1:
+                target_year = y
+        except (TypeError, ValueError):
+            pass
+
     start_week = today - timedelta(days=today.weekday())
     month_start = today.replace(day=1)
-    year_start = today.replace(month=1, day=1)
     prev_month_end = month_start - timedelta(days=1)
     prev_month_start = prev_month_end.replace(day=1)
     prev2_end = prev_month_start - timedelta(days=1)
@@ -577,8 +598,18 @@ def build_data_screen_payload(user=None):
     prev_month_block = _build_period_block(
         prev_month_start, prev_month_end, prev_range=(prev2_start, prev2_end), cmp_label="前月"
     )
+
+    year_start = date(target_year, 1, 1)
+    if target_year == today.year:
+        year_end = today
+        year_prev_range = same_period_prev("year", year_start, today)
+        year_cmp_label = "去年同期"
+    else:
+        year_end = date(target_year, 12, 31)
+        year_prev_range = (date(target_year - 1, 1, 1), date(target_year - 1, 12, 31))
+        year_cmp_label = f"{target_year - 1}年"
     year_block = _build_period_block(
-        year_start, today, prev_range=same_period_prev("year", year_start, today), cmp_label="去年同期"
+        year_start, year_end, prev_range=year_prev_range, cmp_label=year_cmp_label
     )
 
     month_qs = _exclude_boss_ceo_payments(
@@ -592,6 +623,8 @@ def build_data_screen_payload(user=None):
         "week": week_block,
         "prev_month": prev_month_block,
         "year": year_block,
+        "selected_year": target_year,
+        "available_years": available_years,
         # 固定图表（不受本月/本周/上月/年度筛选）
         "month_sales_trend": month_sales_trend,
         "history_month_gmv": history_month_gmv,
