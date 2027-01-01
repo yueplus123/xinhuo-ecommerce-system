@@ -557,21 +557,25 @@ def _build_period_block(date_from, date_to, prev_range=None, cmp_label=""):
     }
 
 
-def _available_years(today: date) -> list[int]:
-    """返回数据库里有数据的年份列表（降序），至少包含今年和去年。"""
-    years = {today.year, today.year - 1}
-    for dt in PaymentRecord.objects.dates("record_date", "year"):
-        if dt and dt.year:
-            years.add(dt.year)
-    for dt in WechatBotRecord.objects.exclude(occurred_at__isnull=True).datetimes("occurred_at", "year"):
-        if dt and dt.year:
-            years.add(dt.year)
-    return sorted(years, reverse=True)
+def _available_year_months(today: date) -> tuple[list[int], dict[str, list[int]]]:
+    """按数据库实际有数据的记录，返回年份列表（降序）及每年有数据的月份列表（降序）。"""
+    ym_map: dict[int, set[int]] = defaultdict(set)
+    ym_map[today.year].add(today.month)
+    for dt in PaymentRecord.objects.dates("record_date", "month"):
+        if dt and dt.year and dt.month:
+            ym_map[dt.year].add(dt.month)
+    for dt in WechatBotRecord.objects.exclude(occurred_at__isnull=True).datetimes("occurred_at", "month"):
+        if dt and dt.year and dt.month:
+            ym_map[dt.year].add(dt.month)
+    years = sorted(ym_map.keys(), reverse=True)
+    months_by_year = {str(y): sorted(ym_map[y], reverse=True) for y in years}
+    return years, months_by_year
 
 
-def build_data_screen_payload(user=None, year=None):
+def build_data_screen_payload(user=None, year=None, month=None):
     today = timezone.localdate()
-    available_years = _available_years(today)
+    available_years, available_months = _available_year_months(today)
+
     target_year = today.year
     if year not in (None, ""):
         try:
@@ -581,20 +585,50 @@ def build_data_screen_payload(user=None, year=None):
         except (TypeError, ValueError):
             pass
 
+    target_month: int | None = None
+    if month not in (None, ""):
+        try:
+            m = int(month)
+            if 1 <= m <= 12:
+                target_month = m
+        except (TypeError, ValueError):
+            pass
+    if target_month is None:
+        if target_year == today.year:
+            target_month = today.month
+        else:
+            ym = available_months.get(str(target_year)) or [12]
+            target_month = ym[0]
+
     start_week = today - timedelta(days=today.weekday())
-    month_start = today.replace(day=1)
-    prev_month_end = month_start - timedelta(days=1)
-    prev_month_start = prev_month_end.replace(day=1)
-    prev2_end = prev_month_start - timedelta(days=1)
-    prev2_start = prev2_end.replace(day=1)
+    cur_month_start = today.replace(day=1)
+
+    # 选定年-月块（当前月按「截至今天 vs 上月同期」；历史月份按「整月 vs 上一整月」）
+    sel_month_start = date(target_year, target_month, 1)
+    if target_year == today.year and target_month == today.month:
+        sel_month_end = today
+        sel_month_prev = same_period_prev("month", sel_month_start, today)
+        sel_month_cmp = "上月同期"
+    else:
+        last_day = calendar.monthrange(target_year, target_month)[1]
+        sel_month_end = date(target_year, target_month, last_day)
+        prev_end = sel_month_start - timedelta(days=1)
+        prev_start = prev_end.replace(day=1)
+        sel_month_prev = (prev_start, prev_end)
+        sel_month_cmp = f"{prev_start.month}月" if prev_start.year == target_year else f"{prev_start.year}年{prev_start.month}月"
 
     month_block = _build_period_block(
-        month_start, today, prev_range=same_period_prev("month", month_start, today), cmp_label="上月同期"
+        sel_month_start, sel_month_end, prev_range=sel_month_prev, cmp_label=sel_month_cmp
     )
-    month_block["goal"] = month_goal(today)
+    month_block["goal"] = month_goal(sel_month_end) if (target_year == today.year and target_month == today.month) else None
+
     week_block = _build_period_block(
         start_week, today, prev_range=same_period_prev("week", start_week, today), cmp_label="上周同期"
     )
+    prev_month_end = cur_month_start - timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
+    prev2_end = prev_month_start - timedelta(days=1)
+    prev2_start = prev2_end.replace(day=1)
     prev_month_block = _build_period_block(
         prev_month_start, prev_month_end, prev_range=(prev2_start, prev2_end), cmp_label="前月"
     )
@@ -613,9 +647,9 @@ def build_data_screen_payload(user=None, year=None):
     )
 
     month_qs = _exclude_boss_ceo_payments(
-        PaymentRecord.objects.filter(record_date__gte=month_start, record_date__lte=today)
+        PaymentRecord.objects.filter(record_date__gte=cur_month_start, record_date__lte=today)
     )
-    month_sales_trend = _trend_daily(month_start, today, month_qs, grain="day")
+    month_sales_trend = _trend_daily(cur_month_start, today, month_qs, grain="day")
     history_month_gmv = _history_month_gmv(12)
 
     return {
@@ -624,7 +658,9 @@ def build_data_screen_payload(user=None, year=None):
         "prev_month": prev_month_block,
         "year": year_block,
         "selected_year": target_year,
+        "selected_month": target_month,
         "available_years": available_years,
+        "available_months": available_months,
         # 固定图表（不受本月/本周/上月/年度筛选）
         "month_sales_trend": month_sales_trend,
         "history_month_gmv": history_month_gmv,

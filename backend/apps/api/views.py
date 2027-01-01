@@ -974,7 +974,8 @@ class DataScreenAPIView(APIView):
 
     def get(self, request):
         year = request.query_params.get("year")
-        return Response(build_data_screen_payload(user=request.user, year=year))
+        month = request.query_params.get("month")
+        return Response(build_data_screen_payload(user=request.user, year=year, month=month))
 
 
 class HallBlockViewSet(viewsets.ModelViewSet):

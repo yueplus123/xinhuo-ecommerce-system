@@ -30,38 +30,88 @@ const loading = ref(true)
 const error = ref('')
 const chartRefs = new Map<string, echarts.ECharts>()
 
-const currentYear = new Date().getFullYear()
-const activePeriod = ref<'month' | 'week' | 'prev_month' | 'year'>('month')
+const nowDate = new Date()
+const currentYear = nowDate.getFullYear()
+const currentMonth = nowDate.getMonth() + 1
+
+const activePeriod = ref<'month' | 'week' | 'year'>('month')
 const selectedYear = ref<number>(currentYear)
+const selectedMonth = ref<number>(currentMonth)
 
 const availableYears = computed<number[]>(() => {
   const list = payload.value?.available_years
   if (Array.isArray(list) && list.length) return list.map((y: any) => Number(y)).filter(Boolean)
-  return [currentYear, currentYear - 1]
+  return [currentYear]
+})
+
+const monthsForSelectedYear = computed<number[]>(() => {
+  const map = payload.value?.available_months || {}
+  const list = map[String(selectedYear.value)]
+  if (Array.isArray(list) && list.length) return list.map((m: any) => Number(m)).filter(Boolean)
+  return selectedYear.value === currentYear ? [currentMonth] : [12]
 })
 
 const isCurrentYear = computed(() => selectedYear.value === currentYear)
 
-const periodOptions = computed(() =>
-  isCurrentYear.value
-    ? [
-        { key: 'month', label: '本月' },
-        { key: 'week', label: '本周' },
-        { key: 'prev_month', label: '上月' },
-        { key: 'year', label: '全年' }
-      ]
-    : [{ key: 'year', label: '全年' }]
-)
+/** 右侧下拉框选项：全年 + （今年有「本周」）+ 该年数据库里有记录的各个月份 */
+const subPeriodOptions = computed(() => {
+  const opts: Array<{ value: string; label: string }> = [{ value: 'year', label: '全年' }]
+  if (isCurrentYear.value) {
+    opts.push({ value: 'week', label: '本周' })
+  }
+  for (const m of monthsForSelectedYear.value) {
+    const isThisMonth = isCurrentYear.value && m === currentMonth
+    opts.push({ value: `m:${m}`, label: isThisMonth ? `${m}月（本月）` : `${m}月` })
+  }
+  return opts
+})
+
+const subPeriodModel = computed({
+  get: () => {
+    if (activePeriod.value === 'year') return 'year'
+    if (activePeriod.value === 'week') return 'week'
+    return `m:${selectedMonth.value}`
+  },
+  set: (v: string) => {
+    if (v === 'year') {
+      activePeriod.value = 'year'
+      return
+    }
+    if (v === 'week') {
+      activePeriod.value = 'week'
+      return
+    }
+    if (v.startsWith('m:')) {
+      const m = Number(v.slice(2))
+      if (m >= 1 && m <= 12) {
+        selectedMonth.value = m
+        activePeriod.value = 'month'
+        if (
+          Number(payload.value?.selected_year) !== selectedYear.value ||
+          Number(payload.value?.selected_month) !== m
+        ) {
+          load()
+        }
+      }
+    }
+  }
+})
 
 function onYearChange(y: number) {
   const num = Number(y) || currentYear
   selectedYear.value = num
-  if (num !== currentYear) {
-    activePeriod.value = 'year'
-  } else if (activePeriod.value === 'year') {
+  const ms = (payload.value?.available_months || {})[String(num)] as number[] | undefined
+  if (num === currentYear) {
+    selectedMonth.value = currentMonth
     activePeriod.value = 'month'
+  } else {
+    selectedMonth.value = Array.isArray(ms) && ms.length ? Number(ms[0]) : 12
+    activePeriod.value = 'year'
   }
-  if (Number(payload.value?.selected_year) !== num) {
+  if (
+    Number(payload.value?.selected_year) !== num ||
+    Number(payload.value?.selected_month) !== selectedMonth.value
+  ) {
     load()
   }
 }
@@ -70,7 +120,13 @@ function activePeriodDef() {
   if (activePeriod.value === 'year') {
     return { key: 'year', label: `${selectedYear.value}年度` }
   }
-  return periodOptions.value.find((d) => d.key === activePeriod.value) || { key: 'month', label: '本月' }
+  if (activePeriod.value === 'week') {
+    return { key: 'week', label: '本周' }
+  }
+  if (selectedYear.value === currentYear && selectedMonth.value === currentMonth) {
+    return { key: 'month', label: '本月' }
+  }
+  return { key: 'month', label: `${selectedYear.value}年${selectedMonth.value}月` }
 }
 
 function safeNum(v: any) {
@@ -716,7 +772,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const { data } = await fetchDataScreen(selectedYear.value)
+    const { data } = await fetchDataScreen(selectedYear.value, selectedMonth.value)
     payload.value = data
     // 默认保持「本月」，不自动改周期
   } catch (e: any) {
@@ -762,7 +818,7 @@ async function load() {
 async function silentRefresh() {
   if (document.visibilityState !== 'visible') return
   try {
-    const { data } = await fetchDataScreen(selectedYear.value)
+    const { data } = await fetchDataScreen(selectedYear.value, selectedMonth.value)
     payload.value = data
     await nextTick()
     animMode = 'update'
@@ -895,12 +951,12 @@ onBeforeUnmount(() => {
             :value="y"
           />
         </ElSelect>
-        <ElSelect v-model="activePeriod" placeholder="选择周期" style="width: 104px">
+        <ElSelect v-model="subPeriodModel" placeholder="选择月份/全年" style="width: 126px">
           <ElOption
-            v-for="def in periodOptions"
-            :key="def.key"
-            :label="def.label"
-            :value="def.key"
+            v-for="opt in subPeriodOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
           />
         </ElSelect>
         <BaseButton :icon="Refresh" @click="load">刷新</BaseButton>
